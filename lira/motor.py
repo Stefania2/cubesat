@@ -75,19 +75,27 @@ def redactar(nombre: str, r: dict) -> str:
     if nombre == "consultar_variable":
         if not r.get("variables"):
             return r.get("nota", "No reconozco esa variable.")
-        partes = []
+        # Un año suelto («en 2017») llega como su cierre: 31-dic 23:59:59 (interprete._fin_de_anio).
+        inst = r.get("instante_utc") or ""
+        anio = inst[:4] if inst[4:19] == "-12-31T23:59:59" else None
+        partes = [f"Último valor conocido de {anio}:"] if anio else []
         for v in r["variables"]:
             if v.get("estado") == H.NO_DISPONIBLE:
                 partes.append(f"{v['nombre']}: no disponible. {v['nota']}")
                 continue
             for l in v.get("lecturas", []):
                 if l.get("valor") is None:
-                    partes.append(f"{v['nombre']}: sin medición anterior a ese instante.")
+                    partes.append(f"{v['nombre']}: sin mediciones hasta {anio} en el archivo." if anio
+                                  else f"{v['nombre']}: sin medición anterior a ese instante.")
                     continue
                 txt = f"{v['nombre']}: {_n(l['valor'])} {l.get('unidad') or ''}, medido el {_f(l['medida_utc'])}."
+                fuera_del_anio = bool(anio) and (l.get("medida_utc") or "")[:4] != anio
+                if fuera_del_anio:
+                    txt += f" No hay mediciones en {anio}: es la última anterior a ese año."
                 if l.get("validez"):
                     txt += " Atención: " + l["validez"]
-                elif l.get("nota"):
+                elif l.get("nota") and not anio:
+                    # Con un año pedido, la distancia al 31-dic no es un desfase que avisar.
                     txt += " " + l["nota"]
                 partes.append(txt)
         return " ".join(partes)

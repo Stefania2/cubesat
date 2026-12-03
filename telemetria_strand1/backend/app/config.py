@@ -112,3 +112,24 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+# LIRA (lira/seguridad.py, lira/motor.py y el SDK de Anthropic) lee sus claves de
+# os.environ, pero pydantic-settings solo vuelca el .env en `settings`, no en el
+# entorno del proceso. Sin este paso, una ANTHROPIC_API_KEY puesta en el .env local
+# no llega a LIRA y responde «La IA no está configurada». Nunca pisa una variable
+# ya definida (en Vercel vienen del panel del proyecto, no hay .env).
+_CLAVES_LIRA = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "LIRA_CLAVE", "LIRA_CLAVE_SHA256")
+
+
+def _exportar_claves_lira(ruta: Path = BASE_DIR / ".env") -> None:
+    if not ruta.is_file():
+        return
+    from dotenv import dotenv_values
+
+    for clave, valor in dotenv_values(ruta).items():
+        if clave in _CLAVES_LIRA and valor and not os.environ.get(clave):
+            os.environ[clave] = valor
+
+
+_exportar_claves_lira()

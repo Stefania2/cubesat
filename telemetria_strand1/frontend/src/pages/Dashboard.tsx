@@ -189,11 +189,11 @@ const GemeloDigital = lazy(() =>
 )
 const Salud = lazy(() => import('./Salud').then((m) => ({ default: m.Salud })))
 
-function Bloque({ id, titulo, children, intro }: { id: string; titulo: string; intro: string; children: ReactNode }) {
+function Bloque({ id, titulo, children, intro }: { id: string; titulo?: string; intro?: string; children: ReactNode }) {
   return (
-    <section id={id} className="mb-12 scroll-mt-20">
-      <h2 className="text-xl font-semibold tracking-tight text-navy-dark sm:text-2xl">{titulo}</h2>
-      <p className="mb-5 mt-1.5 max-w-3xl text-sm text-ink-soft">{intro}</p>
+    <section id={id} className="mb-12 scroll-mt-20" aria-label={titulo ? undefined : 'Gemelo digital'}>
+      {titulo && <h2 className="text-xl font-semibold tracking-tight text-navy-dark sm:text-2xl">{titulo}</h2>}
+      {intro && <p className="mb-5 mt-1.5 max-w-3xl text-sm text-ink-soft">{intro}</p>}
       <Suspense fallback={<Skeleton className="h-96" />}>{children}</Suspense>
     </section>
   )
@@ -234,11 +234,7 @@ export function Dashboard({ status }: { status: Status | null }) {
         ))}
       </nav>
 
-      <Bloque
-        id="gemelo"
-        titulo="El satélite en 3D: gemelo digital"
-        intro="Un «gemelo digital» es una copia del satélite en el ordenador que se mueve y cambia con sus datos reales. Pulsa reproducir para recorrer los años de mensajes recibidos y ver cómo cambiaban sus mediciones. Las piezas se colorean según su estado."
-      >
+      <Bloque id="gemelo">
         <GemeloDigital />
       </Bloque>
 

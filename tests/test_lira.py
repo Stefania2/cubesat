@@ -494,3 +494,47 @@ def test_ia_sin_tiempo_no_empieza_otra_llamada(con_ia, monkeypatch):
     monkeypatch.setattr(motor.time, "monotonic", lambda: next(reloj, motor.PRESUPUESTO_S))
     s = motor.turno("¿por qué …?", CTX, sesion={"sid": "s"})
     assert len(c.peticiones) == 1 and "tiempo" in s["texto"]
+
+
+def test_claves_lira_del_env_llegan_al_entorno(tmp_path, monkeypatch):
+    """La clave puesta en backend/.env debe llegar a os.environ (LIRA la lee de ahí)."""
+    import os
+
+    pytest.importorskip("pydantic_settings")  # solo en el venv del backend (strand_api)
+    from telemetria_strand1.backend.app import config
+
+    env = tmp_path / ".env"
+    env.write_text("ANTHROPIC_API_KEY=sk-prueba\nLIRA_CLAVE=secreta\nDATABASE_URL=postgresql://x\n")
+    for k in ("ANTHROPIC_API_KEY", "LIRA_CLAVE", "DATABASE_URL"):
+        monkeypatch.delenv(k, raising=False)
+    config._exportar_claves_lira(env)
+    assert os.environ["ANTHROPIC_API_KEY"] == "sk-prueba"
+    assert os.environ["LIRA_CLAVE"] == "secreta"
+    assert "DATABASE_URL" not in os.environ  # solo las claves de LIRA
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "de-vercel")
+    config._exportar_claves_lira(env)
+    assert os.environ["ANTHROPIC_API_KEY"] == "de-vercel"  # nunca pisa una ya definida
+
+
+@pytest.mark.parametrize("frase,fecha", [
+    ("¿qué voltaje tenía la batería en 2017?", "2017-12-31T23:59:59Z"),
+    ("estado de la energía en 2018", "2018-12-31T23:59:59Z"),
+    ("corriente de los paneles en marzo de 2019", "2019-03-01T00:00:00Z"),  # la fecha completa manda
+])
+def test_anio_suelto_en_consultas(frase, fecha):
+    r = interpretar(frase, {})
+    assert r.cubierta and r.consultas[0][1]["fecha"] == fecha
+
+
+def test_anio_suelto_no_es_cualquier_cifra():
+    assert "fecha" not in interpretar("voltaje de la batería", {}).consultas[0][1]
+    assert "fecha" not in interpretar("temperatura a 1500 metros", {}).consultas[0][1]
+
+
+def test_voltaje_en_2017_es_de_2017():
+    texto = motor.turno("¿qué voltaje tenía la batería en 2017?", {}, [], None)["texto"]
+    assert texto.startswith("Último valor conocido de 2017:")
+    assert "medido el 2017-" in texto and "2023" not in texto
+    texto = motor.turno("voltaje de la batería en 2024", {}, [], None)["texto"]
+    assert "No hay mediciones en 2024" in texto

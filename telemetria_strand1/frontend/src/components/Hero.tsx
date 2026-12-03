@@ -57,7 +57,6 @@ export function Hero({ status }: { status: Status | null }) {
           salud y seguirlo pasando sobre las estaciones que lo escucharon.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <Button onClick={() => document.querySelector('#gemelo')?.scrollIntoView({ behavior: 'smooth' })}>Ver el satélite en 3D</Button>
           <Button variante="secondary" onClick={() => navigate('/observations')}>
             Verlo pasar sobre una antena
           </Button>

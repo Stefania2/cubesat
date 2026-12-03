@@ -60,6 +60,18 @@ def _fecha(t: str) -> str | None:
     return None
 
 
+def _fin_de_anio(t: str) -> str | None:
+    """Un año suelto («en 2017») en una consulta: el estado al cierre de ese año.
+
+    Las consultas devuelven el último valor conocido antes del instante, así que
+    el 31 de diciembre a las 23:59:59 da la última medición de ese año (o, si el
+    año no tiene datos, la anterior, marcada como no fresca). Solo años de la
+    misión (2013-2026), para no confundir otras cifras de cuatro dígitos con fechas.
+    """
+    m = re.search(r"\b(201[3-9]|202[0-6])\b", t)
+    return f"{m.group(1)}-12-31T23:59:59Z" if m else None
+
+
 PAGINAS = [("telemetria", "telemetria"), ("observacion", "observaciones"), ("enlace", "enlace"),
            ("simulacion", "simulacion"), ("analisis", "analisis"), ("avanzado", "avanzado"),
            ("validacion", "validacion"), ("documentacion", "documentacion"), ("inicio", "inicio")]
@@ -185,7 +197,8 @@ def _clausula(c: str, contexto: dict, out: Interpretacion) -> bool:
                 out.acciones.append(("navegar", {"pagina": pag}))
                 return True
 
-    # Consultas
+    # Consultas: una fecha completa manda; si no, un año suelto es el cierre de ese año.
+    fecha = fecha or _fin_de_anio(c)
     if re.search(r"\b(fallo\w*|falla\w*|rompi\w*|averi\w*)\b", c):
         return False   # «¿se rompió?», «el fallo de 2021»: piden interpretar, no listar
     if re.search(r"\banomal\w*\b", c):
