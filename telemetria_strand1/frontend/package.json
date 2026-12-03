@@ -4,11 +4,15 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/preparar-mediapipe.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/preparar-mediapipe.mjs",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test \"pruebas/**/*.test.ts\""
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.17",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "@types/three": "^0.185.1",

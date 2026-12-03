@@ -40,3 +40,7 @@ telemetria_strand1/backend/app/data/.geometria_avance.json
 
 # Registro de auditoria de LIRA (solo local)
 lira/_registro/
+
+# Runtime WASM de MediaPipe: lo copia scripts/preparar-mediapipe.mjs desde node_modules
+# en cada dev/build (asi coincide con la version instalada). El modelo .task SI se versiona.
+telemetria_strand1/frontend/public/assets/mediapipe/wasm/

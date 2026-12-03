@@ -350,6 +350,18 @@
 
 .gd-lienzo { position: relative; height: 30rem; border-radius: 10px; overflow: hidden; border: 1px solid var(--g-borde); background: #060b14; }
 @media (max-width: 640px) { .gd-lienzo { height: 22rem; } .gemelo { padding: 12px; } }
+/* Control gestual: vista previa de cámara + estado. Va fuera del lienzo 3D. */
+.gd-gestos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 1100px) { .gd-gestos { grid-template-columns: 1fr; } }
+.gd-camara { position: relative; width: 100%; max-width: 26rem; justify-self: center; border-radius: 8px; overflow: hidden; border: 1px solid var(--g-borde); background: #04080f; }
+.gd-camara video, .gd-camara canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.gd-camara-espejo { transform: scaleX(-1); }
+.gd-camara-aviso { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--g-tenue); text-align: center; padding: 8px; }
+.gd-gestos-estado { display: grid; gap: 10px; align-content: start; }
+.gd-gestos-datos { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 12px; margin: 0; }
+.gd-gestos-datos dt { color: var(--g-tenue); }
+.gd-gestos-datos dd { margin: 0; font-weight: 600; }
+.gd-gestos-error { font-size: 11.5px; color: var(--g-rojo); margin: 0; line-height: 1.4; }
 .gd-sobre { position: absolute; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
 .gd-sobre > * { pointer-events: auto; }
 .gd-sobre-arriba { top: 10px; justify-content: space-between; }
@@ -404,3 +416,42 @@
 .gd-evento:last-child { border-bottom: 0; }
 .gd-transicion { transition: opacity .2s; }
 @media (prefers-reduced-motion: reduce) { .gemelo * { transition: none !important; animation: none !important; } }
+.gd-gestos-calibracion summary { cursor: pointer; font-size: 11.5px; color: var(--g-suave); font-weight: 600; }
+.gd-gestos-calibracion table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11.5px; }
+.gd-gestos-calibracion th { text-align: left; color: var(--g-tenue); font-weight: 600; padding: 2px 4px; }
+.gd-gestos-calibracion td { padding: 2px 4px; border-top: 1px solid var(--g-borde); }
+/* Cursor gestual sobre el lienzo 3D (lo crea ControlGestual). */
+.gd-cursor-gestual { position: absolute; left: 0; top: 0; z-index: 6; display: none; pointer-events: none; will-change: transform; }
+.gd-cursor-punto { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #e6f6fb; background: rgba(230, 246, 251, .15); box-shadow: 0 0 0 1px rgba(4, 8, 15, .6); }
+.gd-cursor-gestual[data-modo='rotando'] .gd-cursor-punto { border-color: var(--g-verde); background: rgba(52, 211, 153, .2); }
+.gd-cursor-gestual[data-modo='seleccion'] .gd-cursor-punto,
+.gd-cursor-gestual[data-modo='arrastrando'] .gd-cursor-punto { border-color: var(--g-cian); background: rgba(34, 211, 238, .55); transform: scale(.75); }
+.gd-cursor-gestual[data-modo='reinicio'] .gd-cursor-punto { border-color: var(--g-ambar); border-radius: 3px; }
+.gd-cursor-texto { position: absolute; left: 14px; top: -24px; white-space: nowrap; font: 600 10.5px/1.2 'Inter', system-ui, sans-serif; color: #e6f6fb; background: rgba(7, 12, 21, .88); border: 1px solid #1f6f80; border-radius: 5px; padding: 2px 6px; }
+.gd-cursor-texto:empty { display: none; }
+.gd-cursor-gestual[data-modo='vista'] .gd-cursor-punto { border-color: var(--g-ambar); border-radius: 3px; background: rgba(251, 191, 36, .2); }
+/* Fase 6: secciones del panel gestual, ayuda y ajustes. */
+.gd-gestos-secciones { display: grid; gap: 6px; margin-top: 10px; }
+.gd-gestos-seccion { border-top: 1px solid var(--g-borde); padding-top: 6px; }
+.gd-gestos-seccion > summary { cursor: pointer; font-size: 11.5px; color: var(--g-suave); font-weight: 600; }
+.gd-ayuda table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11.5px; line-height: 1.35; }
+.gd-ayuda th { text-align: left; color: var(--g-tenue); font-weight: 600; padding: 3px 6px 3px 0; }
+.gd-ayuda td { padding: 4px 6px 4px 0; border-top: 1px solid var(--g-borde); vertical-align: top; }
+.gd-ayuda td:first-child { white-space: nowrap; font-weight: 600; color: var(--g-texto); }
+.gd-ayuda td:last-child { color: var(--g-tenue); }
+.gd-ayuda-icono { display: inline-block; min-width: 2.2em; }
+.gd-ayuda-inactivo td { opacity: .45; }
+@media (max-width: 640px) { .gd-ayuda th:last-child, .gd-ayuda td:last-child { display: none; } .gd-ayuda td:first-child { white-space: normal; } }
+.gd-ajustes { display: grid; gap: 10px; margin-top: 8px; font-size: 12px; }
+.gd-deslizador { display: grid; gap: 3px; }
+.gd-deslizador > span { display: flex; justify-content: space-between; color: var(--g-suave); }
+.gd-deslizador input[type='range'] { width: 100%; accent-color: var(--g-cian); }
+.gd-deslizador small { color: var(--g-tenue); font-size: 10.5px; }
+.gd-casillas { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; }
+.gd-casillas legend { color: var(--g-suave); margin-bottom: 4px; padding: 0; }
+.gd-casillas-sub { display: grid; gap: 4px; padding-left: 20px; }
+.gd-casilla { display: flex; align-items: center; gap: 7px; color: var(--g-texto); cursor: pointer; }
+.gd-casilla input { accent-color: var(--g-cian); }
+.gd-casilla-off { opacity: .45; cursor: not-allowed; }
+.gd-manipulado { align-items: center; border-color: rgba(251, 191, 36, .55); }
+.gd-manipulado-texto { font-size: 11px; color: var(--g-ambar); padding: 0 8px; white-space: nowrap; }

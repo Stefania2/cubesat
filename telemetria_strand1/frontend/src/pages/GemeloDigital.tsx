@@ -19,12 +19,14 @@
  * no disponible con su motivo.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer,
   Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { Modelo3D, estadoDeComponente } from '../components/gemelo/Modelo3D'
+import { RegistroManipulables } from '../components/gemelo/gestos/registro'
+import { PuenteGestual } from '../lib/gestos/puente'
 import type { Camara, ModoVista } from '../components/gemelo/Modelo3D'
 import { PanelEstructura, PanelProcedencia, PanelSubsistemas } from '../components/gemelo/Paneles'
 import {
@@ -35,6 +37,12 @@ import { COMPONENTES, FUENTE_MISION, NO_DISPONIBLES, SUBSISTEMAS } from '../data
 import { api, useApi } from '../lib/api'
 import { actualizarContexto, suscribir } from '../lib/lira'
 import type { EstadoGemelo, EtiquetaAnomalia, EventoGemelo, LecturaGemelo } from '../lib/api'
+
+// Control gestual: diferido. Su código (y MediaPipe, que se pide aún más tarde,
+// al activar la cámara) no se descarga hasta que el usuario abre el panel.
+const PanelGestual = lazy(() =>
+  import('../components/gemelo/gestos/PanelGestual').then((m) => ({ default: m.PanelGestual })),
+)
 
 const VELOCIDADES = [1, 2, 5, 10, 25, 60]
 const DIA_MS = 86_400_000
@@ -185,6 +193,35 @@ export function GemeloDigital() {
   const [etiquetas, setEtiquetas] = useState(true)
   const [seleccion, setSeleccion] = useState<string | null>(null)
   const [reinicioCamara, setReinicioCamara] = useState(0)
+  const [gestual, setGestual] = useState(false)
+  // Registro de piezas manipulables y puente gestual: uno por página, compartidos
+  // por el modelo 3D (dentro del lienzo) y el panel gestual (fuera).
+  const [registro] = useState(() => new RegistroManipulables())
+  const [puente] = useState(() => new PuenteGestual())
+  // Restablecer (botón o puño): piezas y rotación a su origen, y la cámara a
+  // la vista actual. No toca selección, modo, despliegue ni telemetría.
+  const [manipulado, setManipulado] = useState(false)
+  const restablecerVista = useCallback(() => {
+    registro.restablecerTodo()
+    setReinicioCamara((n) => n + 1)
+    setManipulado(false)
+  }, [registro])
+  useEffect(() => puente.alReiniciar(restablecerVista), [puente, restablecerVista])
+  // Dos puños: alterna la vista explotada; al salir, vuelve al modo anterior.
+  const modoPrevio = useRef<ModoVista>('interior')
+  useEffect(
+    () => puente.alAlternarVista(() => {
+      setModo((m) => {
+        if (m === 'explotada') return modoPrevio.current
+        modoPrevio.current = m
+        return 'explotada'
+      })
+    }),
+    [puente],
+  )
+  // ¿Hay piezas movidas o rotación? Se revisa cada vez que cambia la acción
+  // gestual (al terminar un arrastre o un giro), no a ritmo de fotograma.
+  useEffect(() => puente.suscribir(() => setManipulado(registro.manipulado())), [puente, registro])
 
   /* ── LIRA AI: acciones ya validadas por el backend, ejecutadas con los mismos setters ── */
   useEffect(() => suscribir('gemelo', (a) => {
@@ -324,6 +361,7 @@ export function GemeloDigital() {
               </h2>
               <div className="gd-lienzo">
                 <Modelo3D lecturas={estado?.lecturas ?? []} modo={modo} camara={camara} reinicio={reinicioCamara}
+                          registro={registro} puente={gestual ? puente : undefined}
                           desplegado={desplegado} giro={giro} etiquetas={etiquetas}
                           seleccion={seleccion} onSeleccion={setSeleccion} />
                 <div className="gd-sobre gd-sobre-arriba">
@@ -357,7 +395,19 @@ export function GemeloDigital() {
                     <button type="button" className="gd-btn" aria-pressed={giro}
                             title="Giro de presentación: STRaND-1 no transmite actitud"
                             onClick={() => setGiro((g) => !g)}>Giro</button>
+                    <button type="button" className="gd-btn" aria-pressed={gestual}
+                            title="Manipular el modelo con las manos frente a la cámara web"
+                            onClick={() => setGestual((g) => !g)}>Control gestual</button>
                   </div>
+                  {manipulado && (
+                    <div className="gd-grupo gd-manipulado" role="status">
+                      <span className="gd-manipulado-texto"
+                            title="Las piezas movidas y la rotación son de presentación: no son datos de STRaND-1">
+                        Vista manipulada · no es actitud medida
+                      </span>
+                      <button type="button" className="gd-btn" onClick={restablecerVista}>Restablecer</button>
+                    </div>
+                  )}
                 </div>
               </div>
               <p className="gd-tarjeta-pie" style={{ marginTop: 8 }}>
@@ -386,6 +436,12 @@ export function GemeloDigital() {
             </section>
 
             <div className="gd-grid" style={{ alignContent: 'start' }}>
+              {/* ── Control gestual (solo si se abre) ──────────────────────── */}
+              {gestual && (
+                <Suspense fallback={<section className="gd-panel"><Skeleton className="h-40" /></section>}>
+                  <PanelGestual onCerrar={() => setGestual(false)} puente={puente} seleccion={seleccion} />
+                </Suspense>
+              )}
               {/* ── Instante ───────────────────────────────────────────────── */}
               <section className="gd-panel" aria-label="Instante reproducido">
                 <h2 className="gd-panel-titulo"><span>Instante reproducido</span><Sello clase="historico" /></h2>

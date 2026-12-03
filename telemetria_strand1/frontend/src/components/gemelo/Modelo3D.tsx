@@ -21,15 +21,24 @@
  * Escala: 1 unidad = 10 cm. Ejes del modelo: Y es el eje largo del 3U. La
  * correspondencia con los ejes cuerpo del documento no está documentada con
  * precisión suficiente y no se afirma.
+ *
+ * Manipulación (gestual o manual): cada pieza manipulable tiene un grupo de
+ * INTERACCIÓN propio, anidado dentro del grupo que animan las animaciones
+ * conceptuales y por encima de la geometría. Cada nivel tiene un solo dueño;
+ * ver `gestos/registro.ts`. Esos grupos parten de la identidad, así que sin
+ * manipulación el modelo se ve exactamente igual que antes.
  */
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { GizmoHelper, GizmoViewport, Html, OrbitControls } from '@react-three/drei'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Group, Mesh } from 'three'
 import { MathUtils } from 'three'
 import type { LecturaGemelo } from '../../lib/api'
 import { COMPONENTES } from '../../data/referenciaStrand1'
+import { RegistroContexto, RegistroManipulables, useManipulable } from './gestos/registro'
+import { ControlGestual } from './gestos/ControlGestual'
+import type { PuenteGestual } from '../../lib/gestos/puente'
 
 export type ModoVista = 'exterior' | 'interior' | 'explotada'
 export type Camara = 'isometrica' | 'frontal' | 'lateral' | 'superior'
@@ -48,6 +57,17 @@ interface Props {
   onSeleccion: (id: string | null) => void
   /** Contador: cada incremento devuelve la cámara a su posición y al centro, aunque no cambie de vista. */
   reinicio?: number
+  /**
+   * Registro de piezas manipulables. Opcional: si no se pasa, el modelo crea el
+   * suyo. Pasarlo permite que un control externo al lienzo (el panel gestual)
+   * mueva y restablezca piezas.
+   */
+  registro?: RegistroManipulables
+  /**
+   * Puente con el panel gestual. Si se pasa, la escena lee de él los gestos y
+   * los aplica (rotar, seleccionar, mover, zoom, restablecer).
+   */
+  puente?: PuenteGestual
 }
 
 /* ── Paleta: neutra por omisión, color solo con dato ──────────────────────── */
@@ -162,6 +182,8 @@ function PiezaPila({
   onSeleccion: (id: string | null) => void
 }) {
   const ref = useRef<Group>(null)
+  const interaccion = useRef<Group>(null)
+  useManipulable(t.id, interaccion)
   const { encima, eventos } = useSeleccionable(t.id, onSeleccion)
   const estado = estadoDeComponente(t.id, lecturas)
   const elegido = seleccion === t.id
@@ -177,7 +199,9 @@ function PiezaPila({
     : 0
 
   return (
+    // Presentación (vista explotada: position.y) → interacción → geometría.
     <group ref={ref} position={[0, t.y, 0]} {...eventos}>
+      <group ref={interaccion}>
       {t.forma === 'telefono' ? (
         <>
           {/* Bandeja y teléfono: 119 × 60 × 11,5 mm aprox., de canto */}
@@ -230,6 +254,7 @@ function PiezaPila({
       <group position={[0.95, 0, 0.5]}>
         <Etiqueta id={t.id} visible={elegido || (etiquetas && modo === 'explotada')} />
       </group>
+      </group>
     </group>
   )
 }
@@ -246,6 +271,8 @@ function PanelAla({
   onSeleccion: (id: string | null) => void
 }) {
   const bisagra = useRef<Group>(null)
+  const interaccion = useRef<Group>(null)
+  useManipulable(id, interaccion)
   const { encima, eventos } = useSeleccionable(id, onSeleccion)
   const elegido = seleccion === id
   // Plegado: el panel descansa sobre la cara lateral. Desplegado: coplanario
@@ -260,7 +287,11 @@ function PanelAla({
   })
 
   return (
+    // Presentación (bisagra: rotation.y, position.x) → interacción → panel.
+    // La interacción queda en el sistema de la bisagra: +Z es la normal del
+    // panel hacia fuera, esté plegado o desplegado.
     <group ref={bisagra} position={[lado * 0.5, 0, 0.52]} {...eventos}>
+      <group ref={interaccion}>
       <group position={[lado * 0.5, 0, 0]}>
         <mesh>
           <boxGeometry args={[1, 3, 0.03]} />
@@ -280,6 +311,7 @@ function PanelAla({
           </mesh>
         ))}
         <Etiqueta id={id} visible={elegido || (etiquetas && modo === 'explotada')} />
+      </group>
       </group>
     </group>
   )
@@ -317,8 +349,15 @@ function Chasis({
   const antenas = useSeleccionable('antenas', onSeleccion)
   const elegido = seleccion === 'chasis'
   const abierto = modo !== 'exterior'
+  // Chasis y antenas son grupos de interacción HERMANOS: si las antenas
+  // colgaran del chasis, moverlo las arrastraría.
+  const interaccionChasis = useRef<Group>(null)
+  const interaccionAntenas = useRef<Group>(null)
+  useManipulable('chasis', interaccionChasis)
+  useManipulable('antenas', interaccionAntenas)
   return (
     <group>
+      <group ref={interaccionChasis}>
       <mesh {...(abierto ? {} : eventos)}>
         <boxGeometry args={[1, 3, 1]} />
         <meshStandardMaterial
@@ -353,8 +392,13 @@ function Chasis({
           </mesh>
         </>
       )}
-      {/* Cajas modulares de antena y monopolos: λ/4 de 70 cm ≈ 17 cm y de 2 m ≈ 51 cm */}
-      <group {...antenas.eventos}>
+      <group position={[0, -1.75, 0]}>
+        <Etiqueta id="chasis" visible={elegido} />
+      </group>
+      </group>
+      {/* Cajas modulares de antena y monopolos: λ/4 de 70 cm ≈ 17 cm y de 2 m ≈ 51 cm.
+          Interacción en este grupo; el despliegue (escala) sigue dentro de cada Antena. */}
+      <group ref={interaccionAntenas} {...antenas.eventos}>
         <mesh position={[0, 1.42, -0.42]}>
           <boxGeometry args={[0.9, 0.1, 0.14]} />
           <meshStandardMaterial
@@ -368,9 +412,6 @@ function Chasis({
         <group position={[0, 1.6, -0.42]}>
           <Etiqueta id="antenas" visible={seleccion === 'antenas' || (etiquetas && modo === 'explotada')} />
         </group>
-      </group>
-      <group position={[0, -1.75, 0]}>
-        <Etiqueta id="chasis" visible={elegido} />
       </group>
     </group>
   )
@@ -403,6 +444,15 @@ function ControlCamara({ camara, reinicio = 0 }: { camara: Camara; reinicio?: nu
 
 function Satelite(p: Props) {
   const grupo = useRef<Group>(null)
+  // Rotación global por manipulación. Va DENTRO del grupo del giro de
+  // presentación: cada uno escribe su propio rotation, nunca el mismo.
+  const raiz = useRef<Group>(null)
+  const registro = useContext(RegistroContexto)
+  useEffect(() => {
+    if (!registro || !raiz.current) return
+    registro.establecerRaiz(raiz.current)
+    return () => registro.establecerRaiz(null)
+  }, [registro])
   const indice = useMemo(() => {
     const m = new Map<string, LecturaGemelo>()
     p.lecturas.forEach((l) => m.set(l.campo, l))
@@ -415,6 +465,7 @@ function Satelite(p: Props) {
 
   return (
     <group ref={grupo}>
+      <group ref={raiz}>
       <Chasis modo={p.modo} seleccion={p.seleccion} etiquetas={p.etiquetas}
               desplegado={p.desplegado} onSeleccion={p.onSeleccion} />
       <PanelAla id="panel_ala_a" lado={1} desplegado={p.desplegado} modo={p.modo}
@@ -426,11 +477,23 @@ function Satelite(p: Props) {
           <PiezaPila key={t.id} t={t} lecturas={indice} modo={p.modo} seleccion={p.seleccion}
                      etiquetas={p.etiquetas} onSeleccion={p.onSeleccion} />
         ))}
+      </group>
     </group>
   )
 }
 
 export function Modelo3D(props: Props) {
+  const propio = useMemo(() => new RegistroManipulables(), [])
+  const registro = props.registro ?? propio
+  // Solo en desarrollo: permite inspeccionar el registro desde la consola.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const w = window as unknown as { __registroGemelo?: RegistroManipulables }
+    w.__registroGemelo = registro
+    return () => {
+      if (w.__registroGemelo === registro) delete w.__registroGemelo
+    }
+  }, [registro])
   return (
     <Canvas
       camera={{ position: POSICIONES.isometrica, fov: 42 }}
@@ -453,7 +516,10 @@ export function Modelo3D(props: Props) {
       <directionalLight position={[-7, 3, 6]} intensity={1.1} />
       <directionalLight position={[-4, -3, -6]} intensity={0.7} color="#7dd3fc" />
       <ControlCamara camara={props.camara} reinicio={props.reinicio} />
-      <Satelite {...props} />
+      <RegistroContexto.Provider value={registro}>
+        <Satelite {...props} />
+        {props.puente && <ControlGestual puente={props.puente} seleccion={props.seleccion} onSeleccion={props.onSeleccion} />}
+      </RegistroContexto.Provider>
       <OrbitControls enablePan minDistance={3} maxDistance={22} makeDefault />
       <GizmoHelper alignment="bottom-left" margin={[58, 58]}>
         <GizmoViewport axisColors={['#f87171', '#4ade80', '#60a5fa']} labelColor="#0b1220" />
