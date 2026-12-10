@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import {
   GraficaBarras,
-  GraficaFrames,
   GraficaRanking,
-  Leyenda,
-  SERIES,
-  type PuntoSerie,
 } from '../components/charts'
 import {
   Card,
@@ -17,10 +13,9 @@ import {
   Section,
   Skeleton,
 } from '../components/ui'
+import { MensajesRecibidos } from '../components/MensajesRecibidos'
 import { api, useApi } from '../lib/api'
-import { etiquetaBucket, fechaHoraUTC, numero } from '../lib/format'
-
-type Rango = '24h' | '7d' | '30d' | 'all'
+import { fechaHoraUTC, numero } from '../lib/format'
 
 /** Longitud máxima del eje de la distribución. Por encima solo hay una cola
  *  de frames raros que aplastaría el eje; se cuentan aparte, no se ocultan. */
@@ -75,22 +70,12 @@ function resumirLongitudes(longitudes: { bytes: number; frames: number }[]) {
 }
 
 export function Analytics() {
-  const [rango, setRango] = useState<Rango>('all')
-  const serie = useApi(() => api.series(rango), [rango])
   const dist = useApi(() => api.distribucion(), [])
   const estaciones = useApi(() => api.estaciones(), [])
   const telemetria = useApi(() => api.telemetry(), [])
   const [escala, setEscala] = useState<'lineal' | 'log'>('lineal')
   const [vistaEstaciones, setVistaEstaciones] = useState<'grafica' | 'tabla'>('grafica')
   const longitudes = dist.data ? resumirLongitudes(dist.data.longitudes) : null
-
-  const puntos: PuntoSerie[] =
-    serie.data?.puntos.map((p) => ({
-      etiqueta: etiquetaBucket(p.bucket, serie.data!.granularidad),
-      recibidos: p.recibidos,
-      procesados: p.procesados,
-      decodificados: p.decodificados,
-    })) ?? []
 
   return (
     <>
@@ -99,16 +84,6 @@ export function Analytics() {
         description="Series temporales y distribuciones sobre el conjunto de tramas recibidas."
         actions={
           <div className="flex flex-wrap gap-2">
-            <select
-              value={rango}
-              onChange={(e) => setRango(e.target.value as Rango)}
-              className="rounded-lg border border-line bg-panel px-3 py-2 text-sm focus:border-blue focus:outline-none"
-            >
-              <option value="24h">24 horas</option>
-              <option value="7d">7 días</option>
-              <option value="30d">30 días</option>
-              <option value="all">Histórico</option>
-            </select>
             <LinkButton href={api.exportUrl('frames-processed', 'csv')} download>
               Exportar datos
             </LinkButton>
@@ -126,42 +101,6 @@ export function Analytics() {
               tamaño, cuánta variedad de datos traen (entropía) y qué estaciones las recibieron.
             </Nota>
           )}
-
-          <Card>
-            <CardHeader
-              title="Tramas a lo largo del tiempo"
-              description={
-                serie.data
-                  ? `${numero(serie.data.total_en_rango)} tramas · agrupadas por ${serie.data.granularidad}`
-                  : undefined
-              }
-            />
-            {serie.error ? (
-              <ErrorState mensaje={serie.error} onReintentar={serie.recargar} />
-            ) : serie.loading ? (
-              <Skeleton className="h-[320px] w-full" />
-            ) : puntos.length === 0 ? (
-              <EmptyState titulo="Sin datos en el rango seleccionado" />
-            ) : (
-              <>
-                <GraficaFrames datos={puntos} alto={340} zoom />
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                  <Leyenda
-                    items={[
-                      { color: SERIES.recibidos, label: 'Recibidos' },
-                      { color: SERIES.procesados, label: 'Procesados', discontinua: true },
-                      { color: SERIES.decodificados, label: 'Decodificados' },
-                    ]}
-                  />
-                  {puntos.length > 12 && (
-                    <span className="text-xs text-ink-soft">
-                      Arrastra los extremos de la barra inferior para acotar el intervalo.
-                    </span>
-                  )}
-                </div>
-              </>
-            )}
-          </Card>
 
           <div className="grid gap-5 lg:grid-cols-2">
             <Card>
@@ -267,6 +206,8 @@ export function Analytics() {
           </div>
         </div>
       </Section>
+
+      <MensajesRecibidos />
     </>
   )
 }

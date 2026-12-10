@@ -21,12 +21,12 @@ import {
 import type { ReactNode } from 'react'
 
 export const SERIES = {
-  recibidos: '#38BDF8',
-  procesados: '#A78BFA',
-  decodificados: '#34D399',
+  recibidos: '#6EA8FE',
+  procesados: '#B39DFF',
+  decodificados: '#3DD68C',
 } as const
 
-const EJE = { stroke: '#22324A', tick: { fill: '#93A4B8', fontSize: 11 } }
+const EJE = { stroke: 'rgba(255,255,255,0.15)', tick: { fill: '#A7AFBD', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' } }
 
 /* ── Tooltip común ────────────────────────────────────────────────────────── */
 
@@ -126,11 +126,11 @@ export function GraficaFrames({
             angle: -90,
             position: 'insideLeft',
             offset: 14,
-            style: { fill: '#93A4B8', fontSize: 11 },
+            style: { fill: '#A7AFBD', fontSize: 11 },
           }}
         />
         <Tooltip
-          cursor={{ stroke: '#93A4B8', strokeWidth: 1, strokeDasharray: '3 3' }}
+          cursor={{ stroke: '#A7AFBD', strokeWidth: 1, strokeDasharray: '3 3' }}
           content={({ active, payload, label }) => {
             if (!active || !payload?.length) return null
             return (
@@ -159,7 +159,7 @@ export function GraficaFrames({
           fill="url(#relleno-recibidos)"
           dot={false}
           isAnimationActive={false}
-          activeDot={{ r: 4, strokeWidth: 2, stroke: '#0B121C' }}
+          activeDot={{ r: 4, strokeWidth: 2, stroke: '#12151F' }}
         />
         {/* Trazo discontinuo como codificación secundaria: "procesados" coincide
             exactamente con "recibidos" siempre que todos los frames tengan bytes
@@ -173,7 +173,7 @@ export function GraficaFrames({
           strokeDasharray="6 4"
           dot={false}
           isAnimationActive={false}
-          activeDot={{ r: 4, strokeWidth: 2, stroke: '#0B121C' }}
+          activeDot={{ r: 4, strokeWidth: 2, stroke: '#12151F' }}
         />
         <Line
           type="monotone"
@@ -183,15 +183,15 @@ export function GraficaFrames({
           strokeWidth={2}
           dot={false}
           isAnimationActive={false}
-          activeDot={{ r: 4, strokeWidth: 2, stroke: '#0B121C' }}
+          activeDot={{ r: 4, strokeWidth: 2, stroke: '#12151F' }}
         />
         {zoom && datos.length > 12 && (
           <Brush
             dataKey="etiqueta"
             height={18}
             travellerWidth={6}
-            stroke="#2E5A78"
-            fill="#0B121C"
+            stroke="rgba(255,255,255,0.32)"
+            fill="#12151F"
             tickFormatter={() => ''}
           />
         )}
@@ -241,7 +241,7 @@ export function GraficaBarras({
           minTickGap={12}
           label={
             etiquetaX
-              ? { value: etiquetaX, position: 'insideBottom', offset: -12, style: { fill: '#93A4B8', fontSize: 11 } }
+              ? { value: etiquetaX, position: 'insideBottom', offset: -12, style: { fill: '#A7AFBD', fontSize: 11 } }
               : undefined
           }
         />
@@ -257,12 +257,12 @@ export function GraficaBarras({
           allowDataOverflow={escalaLog}
           label={
             etiquetaY
-              ? { value: etiquetaY, angle: -90, position: 'insideLeft', offset: 14, style: { fill: '#93A4B8', fontSize: 11 } }
+              ? { value: etiquetaY, angle: -90, position: 'insideLeft', offset: 14, style: { fill: '#A7AFBD', fontSize: 11 } }
               : undefined
           }
         />
         <Tooltip
-          cursor={{ fill: '#0E2233' }}
+          cursor={{ fill: 'rgba(110,168,254,0.08)' }}
           content={({ active, payload, label }) => {
             if (!active || !payload?.length) return null
             return (
@@ -284,7 +284,7 @@ export function GraficaBarras({
           dataKey={claveY}
           name="Tramas"
           fill={color}
-          radius={[4, 4, 0, 0]}
+          radius={[2, 2, 0, 0]}
           maxBarSize={38}
           isAnimationActive={false}
         >
@@ -325,7 +325,7 @@ export function GraficaRanking({
           width={118}
         />
         <Tooltip
-          cursor={{ fill: '#0E2233' }}
+          cursor={{ fill: 'rgba(110,168,254,0.08)' }}
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null
             const fila = payload[0].payload as Record<string, any>
@@ -345,10 +345,10 @@ export function GraficaRanking({
         <Bar
           dataKey={claveValor}
           fill={SERIES.recibidos}
-          radius={[0, 4, 4, 0]}
+          radius={[0, 2, 2, 0]}
           barSize={14}
           isAnimationActive={false}
-          label={{ position: 'right', fill: '#93A4B8', fontSize: 11 }}
+          label={{ position: 'right', fill: '#A7AFBD', fontSize: 11 }}
         />
       </BarChart>
     </ResponsiveContainer>

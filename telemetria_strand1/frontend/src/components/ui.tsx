@@ -30,8 +30,8 @@ export function CardHeader({
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h3 className="flex items-center gap-2 text-base font-semibold text-navy-dark">
-          <span className="h-3.5 w-0.5 shrink-0 rounded-full bg-navy" aria-hidden />
+        <h3 className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-navy-dark">
+          <span className="size-1.5 shrink-0 bg-rojo" aria-hidden />
           {title}
         </h3>
         {description && <p className="mt-1 text-sm text-ink-soft">{description}</p>}
@@ -44,11 +44,11 @@ export function CardHeader({
 /* ── Tarjeta de métrica ───────────────────────────────────────────────────── */
 
 const ACENTO_METRICA = {
-  info: 'from-navy/80',
-  ok: 'from-ok/80',
-  warning: 'from-warn/80',
-  critical: 'from-danger/80',
-  muted: 'from-ink-mute/60',
+  info: 'bg-navy',
+  ok: 'bg-ok',
+  warning: 'bg-warn',
+  critical: 'bg-danger',
+  muted: 'bg-ink-mute/60',
 } as const
 
 /** Valor numérico destacado. El tono solo pinta la línea superior: el número
@@ -72,23 +72,23 @@ export function MetricCard({
   children?: ReactNode
 }) {
   return (
-    <div className="card relative min-w-0 overflow-hidden p-5">
+    <div className="card relative min-w-0 overflow-hidden p-5 sm:p-6">
       <div
-        className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${ACENTO_METRICA[tono]} to-transparent`}
+        className={`absolute left-0 top-0 h-0.5 w-10 ${ACENTO_METRICA[tono]}`}
         aria-hidden
       />
       <div className="label-caps">{etiqueta}</div>
       {cargando ? (
         <Skeleton className="mt-2.5 h-8 w-24" />
       ) : (
-        <div className="mt-2 flex items-baseline gap-1.5">
-          <span className="text-[1.75rem] font-semibold leading-none tracking-tight tnum text-navy-dark">
+        <div className="mt-3 flex items-baseline gap-1.5">
+          <span className="font-mono text-[1.75rem] font-medium leading-none tracking-tight tnum text-navy-dark">
             {valor}
           </span>
-          {unidad && <span className="text-sm font-medium text-ink-soft">{unidad}</span>}
+          {unidad && <span className="font-mono text-sm text-ink-soft">{unidad}</span>}
         </div>
       )}
-      {detalle && <div className="mt-2 text-xs text-ink-soft">{detalle}</div>}
+      {detalle && <div className="mt-2.5 text-xs leading-relaxed text-ink-soft">{detalle}</div>}
       {children}
     </div>
   )
@@ -108,14 +108,14 @@ export function Section({
   actions?: ReactNode
 }) {
   return (
-    <section className="mb-10">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <section className="mb-14 border-t border-line pt-8">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-navy-dark sm:text-2xl">
+          <h2 className="text-lg font-bold uppercase tracking-[0.08em] text-navy-dark sm:text-xl">
             {title}
           </h2>
           {description && (
-            <p className="mt-1.5 max-w-3xl text-sm text-ink-soft">{description}</p>
+            <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-ink-soft">{description}</p>
           )}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -184,7 +184,7 @@ export function Badge({
   const punto = conPunto ? PUNTO_BADGE[tono] : undefined
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium ${estilo}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border px-2 py-0.5 text-xs font-medium ${estilo}`}
     >
       {!icono && punto && (
         <span className={`size-1.5 shrink-0 rounded-full ${punto}`} aria-hidden />
@@ -211,16 +211,23 @@ export function StatusDot({ tono = 'normal' }: { tono?: string }) {
 
 /* ── Botones ──────────────────────────────────────────────────────────────── */
 
-type VarianteBoton = 'primary' | 'secondary' | 'ghost'
+type VarianteBoton = 'primary' | 'secondary' | 'ghost' | 'cta'
 
 const ESTILOS_BOTON: Record<VarianteBoton, string> = {
   primary:
-    'bg-navy text-on-accent border-navy hover:brightness-110',
+    'bg-espacial text-white border-espacial hover:bg-espacial-hover hover:border-espacial-hover',
   secondary:
-    'bg-panel text-navy border-navy hover:bg-blue-light',
+    'bg-transparent text-navy-dark border-line-fuerte hover:border-navy-dark',
   ghost:
-    'bg-panel text-ink-soft border-line hover:border-navy hover:text-navy',
+    'bg-transparent text-ink-soft border-line hover:border-line-fuerte hover:text-navy-dark',
+  // Llamada a la acción: rojo con texto blanco en negrita (4,7:1).
+  cta:
+    'bg-rojo-cta text-white border-rojo-cta font-semibold hover:bg-rojo-cta-hover hover:border-rojo-cta-hover',
 }
+
+const BASE_BOTON =
+  'inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium tracking-wide transition-colors duration-200'
+
 
 export function Button({
   variante = 'primary',
@@ -233,7 +240,7 @@ export function Button({
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${ESTILOS_BOTON[variante]} ${className}`}
+      className={`${BASE_BOTON} disabled:cursor-not-allowed disabled:opacity-50 ${ESTILOS_BOTON[variante]} ${className}`}
       {...props}
     >
       {children}
@@ -252,7 +259,7 @@ export function LinkButton({
 } & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
   return (
     <a
-      className={`inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${ESTILOS_BOTON[variante]} ${className}`}
+      className={`${BASE_BOTON} ${ESTILOS_BOTON[variante]} ${className}`}
       {...props}
     >
       {children}
@@ -281,10 +288,10 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={activo}
             onClick={() => onChange(o.valor)}
-            className={`rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
+            className={`rounded-md border px-4 py-2 text-sm font-medium transition-colors duration-200 ${
               activo
-                ? 'border-navy bg-navy text-on-accent'
-                : 'border-line bg-panel text-navy hover:border-navy'
+                ? 'border-espacial bg-espacial text-white'
+                : 'border-line bg-transparent text-ink-soft hover:border-line-fuerte hover:text-navy-dark'
             }`}
           >
             {o.etiqueta}
@@ -298,12 +305,12 @@ export function Tabs<T extends string>({
 /* ── Estados de carga, error y vacío ──────────────────────────────────────── */
 
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-md bg-line/70 ${className}`} />
+  return <div className={`esqueleto rounded-md ${className}`} aria-hidden />
 }
 
 export function ErrorState({ mensaje, onReintentar }: { mensaje: string; onReintentar?: () => void }) {
   return (
-    <div className="rounded-lg border border-danger/25 bg-danger-bg p-5">
+    <div className="rounded-md border border-danger/30 border-l-2 border-l-danger bg-danger-bg p-5">
       <div className="flex items-start gap-3">
         <StatusDot tono="critical" />
         <div className="min-w-0 flex-1">
@@ -333,7 +340,7 @@ export function ErrorState({ mensaje, onReintentar }: { mensaje: string; onReint
 
 export function EmptyState({ titulo, descripcion }: { titulo: string; descripcion?: string }) {
   return (
-    <div className="rounded-lg border border-dashed border-line bg-blue-lighter px-6 py-10 text-center">
+    <div className="rounded-md border border-dashed border-line bg-blue-lighter px-6 py-12 text-center">
       <p className="text-sm font-semibold text-navy-dark">{titulo}</p>
       {descripcion && (
         <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-soft">{descripcion}</p>
@@ -347,10 +354,10 @@ export function EmptyState({ titulo, descripcion }: { titulo: string; descripcio
 export function Nota({ children, tono = 'info' }: { children: ReactNode; tono?: string }) {
   const estilos =
     tono === 'warning'
-      ? 'border-warn/25 bg-warn-bg'
-      : 'border-blue/20 bg-blue-light'
+      ? 'border-warn/25 border-l-warn bg-warn-bg'
+      : 'border-blue/20 border-l-navy bg-blue-light'
   return (
-    <div className={`rounded-lg border px-4 py-3 text-sm text-ink ${estilos}`}>
+    <div className={`rounded-md border border-l-2 px-4 py-3 text-sm leading-relaxed text-ink ${estilos}`}>
       {children}
     </div>
   )

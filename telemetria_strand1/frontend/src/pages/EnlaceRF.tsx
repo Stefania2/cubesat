@@ -438,8 +438,8 @@ export function EnlaceRF() {
                   <YAxis tick={{ fill: '#8aa4c0', fontSize: 11 }}
                     tickFormatter={(v: number) => `${v.toFixed(0)} dB`}
                     domain={['dataMin - 4', 'dataMax + 2']} width={54} />
-                  <Tooltip contentStyle={{ background: '#0d1520', border: '1px solid #22313f' }}
-                    labelStyle={{ color: '#d7e3f0' }} formatter={(v: any) => [`${v.toFixed(2)} dB`, 'Potencia']} />
+                  <Tooltip contentStyle={{ background: '#12151F', border: '1px solid rgba(255,255,255,0.15)' }}
+                    labelStyle={{ color: '#E6E9EF' }} formatter={(v: any) => [`${v.toFixed(2)} dB`, 'Potencia']} />
                   <ReferenceLine x={0} stroke="#3a6ea5" strokeDasharray="4 4" />
                   <Line type="monotone" dataKey="power_db" stroke="#3fb950" dot={false}
                     strokeWidth={1.4} isAnimationActive={false} />
@@ -459,7 +459,7 @@ export function EnlaceRF() {
                   ticks={[-2, -1, 0, 1, 2]} tick={{ fill: '#8aa4c0', fontSize: 11 }} />
                 <YAxis type="number" dataKey="q" domain={[-2, 2]} allowDataOverflow
                   ticks={[-2, -1, 0, 1, 2]} tick={{ fill: '#8aa4c0', fontSize: 11 }} width={48} />
-                <Tooltip contentStyle={{ background: '#0d1520', border: '1px solid #22313f' }}
+                <Tooltip contentStyle={{ background: '#12151F', border: '1px solid rgba(255,255,255,0.15)' }}
                   formatter={(v: any) => [v.toFixed(4), '']} />
                 <ReferenceLine x={0} stroke="#3a6ea5" strokeDasharray="4 4" />
                 <ReferenceLine y={0} stroke="#3a6ea5" strokeDasharray="4 4" />
@@ -485,7 +485,7 @@ export function EnlaceRF() {
                 <YAxis type="number" dataKey="ber" name="BER" scale="log" domain={[1e-6, 1]}
                   allowDataOverflow tick={{ fill: '#8aa4c0', fontSize: 11 }}
                   tickFormatter={(v: number) => (v === 0 ? '0' : v.toExponential(0))} width={54} />
-                <Tooltip contentStyle={{ background: '#0d1520', border: '1px solid #22313f' }}
+                <Tooltip contentStyle={{ background: '#12151F', border: '1px solid rgba(255,255,255,0.15)' }}
                   formatter={(v: any, n: any) =>
                     n === 'ber' ? [v === 0 ? 0 : v.toExponential(3), 'BER medido'] : [v, 'SNR']} />
                 <Scatter data={history} fill="#d29922" isAnimationActive={false} />

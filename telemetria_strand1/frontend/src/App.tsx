@@ -28,7 +28,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
   render() {
     if (this.state.error) {
       return (
-        <div className="mx-auto max-w-2xl rounded-lg border border-line bg-panel p-8 text-center">
+        <div className="mx-auto max-w-2xl rounded-md border border-line border-t-2 border-t-rojo bg-panel p-8 text-center">
           <h2 className="mb-2 text-xl font-semibold text-ink">Algo salió mal en esta página</h2>
           <p className="mb-4 text-sm text-ink-soft">
             Recarga con Ctrl+Shift+R. Si persiste, el error fue:
@@ -51,14 +51,20 @@ function RedirigirSalud() {
 
 function Footer() {
   return (
-    <footer className="mt-12 border-t border-line bg-panel">
-      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-ink-soft sm:px-6">
-        <span>
-          STRaND-1 · Telemetría · Datos de la red SatNOGS · NORAD 39090
-        </span>
-        <span>
+    <footer className="mt-16 border-t border-line bg-black">
+      <div className="mx-auto grid max-w-[1400px] gap-6 px-4 py-10 sm:px-6 md:grid-cols-[1fr_auto] md:items-end">
+        <div>
+          <div className="flex items-center gap-2.5 text-sm font-bold uppercase tracking-[0.14em] text-navy-dark">
+            <span className="size-1.5 bg-rojo" aria-hidden />
+            STRaND-1 Telemetría
+          </div>
+          <p className="mt-3 font-mono text-[11px] tracking-[0.06em] text-ink-soft">
+            STRaND-1 · Telemetría · Datos de la red SatNOGS · NORAD 39090
+          </p>
+        </div>
+        <p className="max-w-md text-sm leading-relaxed text-ink-soft md:text-right">
           Cuando un dato no existe, la plataforma lo dice: nunca se inventa.
-        </span>
+        </p>
       </div>
     </footer>
   )
@@ -93,7 +99,14 @@ export default function App() {
                 </ErrorBoundary>
               }
             />
-            <Route path="/docs" element={<Docs />} />
+            <Route
+              path="/docs"
+              element={
+                <div className="banda seccion-clara -my-8 py-12 sm:-my-10 sm:py-14">
+                  <Docs />
+                </div>
+              }
+            />
           </Routes>
         </main>
         <Footer />

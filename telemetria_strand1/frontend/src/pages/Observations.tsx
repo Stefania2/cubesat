@@ -56,16 +56,16 @@ function MapaCielo({ paso, indice }: { paso: PasoObservacion; indice: number }) 
   return (
     <svg viewBox="0 0 200 200" className="mx-auto h-56 w-56" role="img"
       aria-label="Mapa del cielo de la estación con el recorrido del satélite">
-      <circle cx="100" cy="100" r={R} fill="#0b121c" stroke="#22324A" />
-      <circle cx="100" cy="100" r={R * (2 / 3)} fill="none" stroke="#22324A" strokeDasharray="3 3" />
-      <circle cx="100" cy="100" r={R / 3} fill="none" stroke="#22324A" strokeDasharray="3 3" />
-      <line x1="100" y1="10" x2="100" y2="190" stroke="#22324A" />
-      <line x1="10" y1="100" x2="190" y2="100" stroke="#22324A" />
+      <circle cx="100" cy="100" r={R} fill="#12151F" stroke="rgba(255,255,255,0.15)" />
+      <circle cx="100" cy="100" r={R * (2 / 3)} fill="none" stroke="rgba(255,255,255,0.15)" strokeDasharray="3 3" />
+      <circle cx="100" cy="100" r={R / 3} fill="none" stroke="rgba(255,255,255,0.15)" strokeDasharray="3 3" />
+      <line x1="100" y1="10" x2="100" y2="190" stroke="rgba(255,255,255,0.15)" />
+      <line x1="10" y1="100" x2="190" y2="100" stroke="rgba(255,255,255,0.15)" />
       {[['N', 100, 7], ['S', 100, 199], ['E', 196, 103], ['O', 4, 103]].map(([t, x, y]) => (
-        <text key={t as string} x={x as number} y={y as number} fill="#93A4B8" fontSize="9" textAnchor="middle">{t}</text>
+        <text key={t as string} x={x as number} y={y as number} fill="#A7AFBD" fontSize="9" textAnchor="middle">{t}</text>
       ))}
-      <text x="104" y={100 - R / 3 + 9} fill="#6B7D92" fontSize="7">60°</text>
-      <text x="104" y={100 - (2 * R) / 3 + 9} fill="#6B7D92" fontSize="7">30°</text>
+      <text x="104" y={100 - R / 3 + 9} fill="#8A93A3" fontSize="7">60°</text>
+      <text x="104" y={100 - (2 * R) / 3 + 9} fill="#8A93A3" fontSize="7">30°</text>
       {camino && <polyline points={camino} fill="none" stroke="#22D3EE" strokeWidth="2" />}
       {actual.el >= 0 && <circle cx={cx} cy={cy} r="5" fill="#FBBF24" />}
     </svg>

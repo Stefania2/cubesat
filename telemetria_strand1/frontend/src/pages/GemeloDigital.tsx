@@ -20,6 +20,7 @@
  */
 
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import {
   CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer,
   Tooltip, XAxis, YAxis,
@@ -109,7 +110,9 @@ function TarjetaLectura({ l }: { l: LecturaGemelo }) {
   )
 }
 
-export function GemeloDigital() {
+/** `lateral`: contenido opcional que se añade en la columna derecha, bajo el
+ *  panel «Componente» (el inicio coloca ahí la ficha técnica del satélite). */
+export function GemeloDigital({ lateral }: { lateral?: ReactNode } = {}) {
   const { data: resumen, error, loading } = useApi(() => api.gemeloResumen(), [])
   const [pestana, setPestana] = useState<Pestana>('monitor')
 
@@ -503,6 +506,7 @@ export function GemeloDigital() {
                   </>
                 )}
               </section>
+              {lateral}
             </div>
           </div>
 
@@ -650,8 +654,8 @@ export function GemeloDigital() {
                   <YAxis stroke="#5d6f86" fontSize={11} width={58} domain={['auto', 'auto']}
                          tickFormatter={(v: number) => v.toLocaleString('es-CO')} />
                   <Tooltip
-                    contentStyle={{ background: '#0c1420', border: '1px solid #1d2a3c', fontSize: 12 }}
-                    labelStyle={{ color: '#dbe6f3' }}
+                    contentStyle={{ background: '#12151F', border: '1px solid rgba(255,255,255,0.15)', fontSize: 12 }}
+                    labelStyle={{ color: '#E6E9EF' }}
                     labelFormatter={(t) => fechaUTC(new Date(Number(t)).toISOString())}
                     formatter={(v, n) => [`${Number(v).toLocaleString('es-CO')} ${unidadSerie}`, String(n)]}
                   />

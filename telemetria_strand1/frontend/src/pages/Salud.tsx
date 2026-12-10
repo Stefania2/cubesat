@@ -124,7 +124,7 @@ function valorTexto(v: IndicadorSalud['valor'], decimales = 3): string {
 
 /* ── Gráfica de una serie con lecturas inválidas marcadas ─────────────────── */
 
-const EJE = { stroke: '#22324A', tick: { fill: '#93A4B8', fontSize: 11 } }
+const EJE = { stroke: 'rgba(255,255,255,0.15)', tick: { fill: '#93A4B8', fontSize: 11 } }
 
 function GraficaSerie({ ind }: { ind: IndicadorSalud }) {
   // Un hueco de más de un día corta la línea: unir con una recta dos pases
@@ -153,7 +153,7 @@ function GraficaSerie({ ind }: { ind: IndicadorSalud }) {
       <div className="h-48 w-full">
       <ResponsiveContainer>
         <ComposedChart data={datos} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke="#22324A" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="rgba(255,255,255,0.15)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="t"
             type="number"
@@ -164,7 +164,7 @@ function GraficaSerie({ ind }: { ind: IndicadorSalud }) {
           />
           <YAxis width={56} {...EJE} tickFormatter={(v) => magnitud(v, 3)} />
           <Tooltip
-            contentStyle={{ background: '#0b121c', border: '1px solid #22324A', fontSize: 12 }}
+            contentStyle={{ background: '#12151F', border: '1px solid rgba(255,255,255,0.15)', fontSize: 12 }}
             labelFormatter={(t) => fechaHoraUTC(new Date(Number(t)).toISOString())}
             formatter={(v, nombre) => [
               `${magnitud(Number(v), 4)} ${ind.unidad ?? ''}`,
@@ -440,11 +440,11 @@ function ExtraComunicaciones({ s }: { s: SubsistemaSalud }) {
           <div className="h-56">
             <ResponsiveContainer>
               <LineChart data={ber.puntos.map((p) => ({ ...p, emp: Math.max(p.ber_empirica, 1e-6) }))}>
-                <CartesianGrid stroke="#22324A" strokeDasharray="3 3" />
+                <CartesianGrid stroke="rgba(255,255,255,0.15)" strokeDasharray="3 3" />
                 <XAxis dataKey="snr_db" unit=" dB" {...EJE} />
                 <YAxis scale="log" domain={[1e-6, 1]} allowDataOverflow width={56} {...EJE}
                   tickFormatter={(v) => Number(v).toExponential(0)} />
-                <Tooltip contentStyle={{ background: '#0b121c', border: '1px solid #22324A', fontSize: 12 }}
+                <Tooltip contentStyle={{ background: '#12151F', border: '1px solid rgba(255,255,255,0.15)', fontSize: 12 }}
                   formatter={(v) => Number(v).toExponential(2)} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Line dataKey="emp" name="BER simulada" stroke="#FBBF24" isAnimationActive={false} />
@@ -461,11 +461,11 @@ function ExtraComunicaciones({ s }: { s: SubsistemaSalud }) {
           <div className="h-56">
             <ResponsiveContainer>
               <LineChart data={margen.por_elevacion}>
-                <CartesianGrid stroke="#22324A" strokeDasharray="3 3" />
+                <CartesianGrid stroke="rgba(255,255,255,0.15)" strokeDasharray="3 3" />
                 <XAxis dataKey="elevacion_deg" unit="°" {...EJE} />
                 <YAxis unit=" dB" width={56} {...EJE} />
                 <ReferenceLine y={0} stroke="#F87171" strokeDasharray="4 3" />
-                <Tooltip contentStyle={{ background: '#0b121c', border: '1px solid #22324A', fontSize: 12 }} />
+                <Tooltip contentStyle={{ background: '#12151F', border: '1px solid rgba(255,255,255,0.15)', fontSize: 12 }} />
                 <Line dataKey="margen_db" name="Margen (dB)" stroke="#A78BFA" isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
@@ -637,10 +637,10 @@ function Anomalias({ inf }: { inf: InformeSalud }) {
           <div className="h-64">
             <ResponsiveContainer>
               <LineChart data={datosModelo}>
-                <CartesianGrid stroke="#22324A" strokeDasharray="3 3" />
+                <CartesianGrid stroke="rgba(255,255,255,0.15)" strokeDasharray="3 3" />
                 <XAxis dataKey="t" type="number" unit=" s" {...EJE} />
                 <YAxis width={48} {...EJE} />
-                <Tooltip contentStyle={{ background: '#0b121c', border: '1px solid #22324A', fontSize: 12 }} />
+                <Tooltip contentStyle={{ background: '#12151F', border: '1px solid rgba(255,255,255,0.15)', fontSize: 12 }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Line dataKey="ref" name="Modelo (ESTIMADO)" stroke="#93A4B8" strokeDasharray="4 3" dot={false} isAnimationActive={false} />
                 <Line dataKey="med" name={`Medida (${cm.procedencia_medida})`} stroke="#FBBF24" dot={false} isAnimationActive={false} />
@@ -728,11 +728,11 @@ function ModelosPid({ tecnico }: { tecnico: boolean }) {
                 <div className="h-72">
                   <ResponsiveContainer>
                     <LineChart data={filas}>
-                      <CartesianGrid stroke="#22324A" strokeDasharray="3 3" />
+                      <CartesianGrid stroke="rgba(255,255,255,0.15)" strokeDasharray="3 3" />
                       <XAxis dataKey="t" type="number" unit=" s" {...EJE} />
                       <YAxis width={44} domain={[0, 'auto']} {...EJE} />
                       <ReferenceLine y={1} stroke="#6B7D92" strokeDasharray="4 3" />
-                      <Tooltip contentStyle={{ background: '#0b121c', border: '1px solid #22324A', fontSize: 12 }}
+                      <Tooltip contentStyle={{ background: '#12151F', border: '1px solid rgba(255,255,255,0.15)', fontSize: 12 }}
                         formatter={(v) => Number(v).toFixed(4)} labelFormatter={(t) => `t = ${t} s`} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
                       {m.controladores.map((c) => (
@@ -833,11 +833,11 @@ function Historial({ simulado }: { simulado: boolean }) {
           <div className="h-64">
             <ResponsiveContainer>
               <ComposedChart data={filas.map((m) => ({ ...m, pct: m.fraccion_valida * 100 }))}>
-                <CartesianGrid stroke="#22324A" strokeDasharray="3 3" />
+                <CartesianGrid stroke="rgba(255,255,255,0.15)" strokeDasharray="3 3" />
                 <XAxis dataKey="mes" {...EJE} />
                 <YAxis yAxisId="a" unit=" %" domain={[0, 100]} width={52} {...EJE} />
                 <YAxis yAxisId="b" orientation="right" unit=" V" width={52} {...EJE} />
-                <Tooltip contentStyle={{ background: '#0b121c', border: '1px solid #22324A', fontSize: 12 }} />
+                <Tooltip contentStyle={{ background: '#12151F', border: '1px solid rgba(255,255,255,0.15)', fontSize: 12 }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Line yAxisId="a" dataKey="pct" name="% válidas" stroke="#34D399" isAnimationActive={false} />
                 <Line yAxisId="b" dataKey="mediana_valida" name="Mediana válida (V)" stroke="#38BDF8"
