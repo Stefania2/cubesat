@@ -609,3 +609,23 @@
 .gd-casilla-off { opacity: .45; cursor: not-allowed; }
 .gd-manipulado { align-items: center; border-color: rgba(251, 191, 36, .55); }
 .gd-manipulado-texto { font-size: 11px; color: var(--g-ambar); padding: 0 8px; white-space: nowrap; }
+
+/* ── Gemelo: pantalla completa del modelo 3D ────────────────────────────────
+   Solo quedan el modelo con sus botones y, si está abierto, el panel gestual. */
+.gd-btn-completa { display: inline-flex; align-items: center; gap: 6px; }
+.gd-principal.gd-completa {
+  position: fixed; inset: 0; z-index: 100; margin: 0;
+  width: 100%; height: 100%; padding: 12px;
+  background: var(--g-fondo); overflow: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+}
+.gd-principal.gd-completa-sola { grid-template-columns: minmax(0, 1fr); }
+.gd-completa-sola > .gd-lateral { display: none; }
+.gd-completa > .gd-lateral > :not([aria-label="Control gestual"]) { display: none; }
+.gd-completa > .gd-panel-modelo { display: flex; flex-direction: column; min-height: 0; }
+.gd-completa > .gd-panel-modelo > :not(.gd-panel-titulo):not(.gd-lienzo) { display: none; }
+.gd-completa .gd-lienzo { flex: 1; height: auto; min-height: 0; }
+.gd-principal.gd-completa::backdrop { background: #000; }
+@media (max-width: 1024px) {
+  .gd-principal.gd-completa { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+}

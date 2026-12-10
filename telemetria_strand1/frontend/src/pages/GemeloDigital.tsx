@@ -197,6 +197,36 @@ export function GemeloDigital({ lateral }: { lateral?: ReactNode } = {}) {
   const [seleccion, setSeleccion] = useState<string | null>(null)
   const [reinicioCamara, setReinicioCamara] = useState(0)
   const [gestual, setGestual] = useState(false)
+  // Pantalla completa del modelo 3D. Se usa la Fullscreen API sobre el bloque
+  // del modelo (que incluye el panel gestual, para no reiniciar la cámara); si
+  // el navegador no la permite (Safari en iPhone), queda un modo a ventana
+  // completa con CSS. Esc sale en ambos casos.
+  const bloqueModelo = useRef<HTMLDivElement>(null)
+  const [completa, setCompleta] = useState(false)
+  const alternarCompleta = useCallback(async () => {
+    if (completa) {
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {})
+      setCompleta(false)
+      return
+    }
+    setCompleta(true)
+    const el = bloqueModelo.current
+    if (el && document.fullscreenEnabled && el.requestFullscreen) {
+      await el.requestFullscreen().catch(() => { /* sigue el modo CSS */ })
+    }
+  }, [completa])
+  useEffect(() => {
+    const alCambiar = () => { if (!document.fullscreenElement) setCompleta(false) }
+    document.addEventListener('fullscreenchange', alCambiar)
+    return () => document.removeEventListener('fullscreenchange', alCambiar)
+  }, [])
+  useEffect(() => {
+    if (!completa) return
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.fullscreenElement) setCompleta(false) }
+    document.addEventListener('keydown', tecla)
+    return () => document.removeEventListener('keydown', tecla)
+  }, [completa])
+  useEffect(() => () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}) }, [])
   // Registro de piezas manipulables y puente gestual: uno por página, compartidos
   // por el modelo 3D (dentro del lienzo) y el panel gestual (fuera).
   const [registro] = useState(() => new RegistroManipulables())
@@ -356,8 +386,9 @@ export function GemeloDigital({ lateral }: { lateral?: ReactNode } = {}) {
       {pestana === 'monitor' && (
         <div className="gd-grid">
           {/* ── Modelo 3D + panel lateral ──────────────────────────────────── */}
-          <div className="gd-grid gd-principal">
-            <section className="gd-panel" aria-label="Modelo tridimensional">
+          <div ref={bloqueModelo}
+               className={`gd-grid gd-principal${completa ? ' gd-completa' : ''}${completa && !gestual ? ' gd-completa-sola' : ''}`}>
+            <section className="gd-panel gd-panel-modelo" aria-label="Modelo tridimensional">
               <h2 className="gd-panel-titulo">
                 <span>Modelo 3D</span>
                 <small>configuración general según {FUENTE_MISION.clave} · interior esquemático</small>
@@ -402,6 +433,18 @@ export function GemeloDigital({ lateral }: { lateral?: ReactNode } = {}) {
                             title="Manipular el modelo con las manos frente a la cámara web"
                             onClick={() => setGestual((g) => !g)}>Control gestual</button>
                   </div>
+                  <div className="gd-grupo" role="group" aria-label="Pantalla completa">
+                    <button type="button" className="gd-btn gd-btn-completa" aria-pressed={completa}
+                            title={completa ? 'Salir de la pantalla completa (Esc)' : 'Ver el modelo 3D en pantalla completa'}
+                            onClick={alternarCompleta}>
+                      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
+                        {completa
+                          ? <path d="M4.5 1v3.5H1M7.5 1v3.5H11M4.5 11V7.5H1M7.5 11V7.5H11" />
+                          : <path d="M1 4.5V1h3.5M11 4.5V1H7.5M1 7.5V11h3.5M11 7.5V11H7.5" />}
+                      </svg>
+                      {completa ? 'Salir de pantalla completa' : 'Pantalla completa'}
+                    </button>
+                  </div>
                   {manipulado && (
                     <div className="gd-grupo gd-manipulado" role="status">
                       <span className="gd-manipulado-texto"
@@ -438,7 +481,7 @@ export function GemeloDigital({ lateral }: { lateral?: ReactNode } = {}) {
               </div>
             </section>
 
-            <div className="gd-grid" style={{ alignContent: 'start' }}>
+            <div className="gd-grid gd-lateral" style={{ alignContent: 'start' }}>
               {/* ── Control gestual (solo si se abre) ──────────────────────── */}
               {gestual && (
                 <Suspense fallback={<section className="gd-panel"><Skeleton className="h-40" /></section>}>
