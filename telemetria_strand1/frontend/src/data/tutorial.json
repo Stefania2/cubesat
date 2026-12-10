@@ -1,0 +1,77 @@
+{
+  "duracion_s": 288.0,
+  "capitulos": [
+    {
+      "titulo": "Bienvenida",
+      "inicio_s": 0.0
+    },
+    {
+      "titulo": "El menú principal",
+      "inicio_s": 15.3
+    },
+    {
+      "titulo": "La portada",
+      "inicio_s": 29.7
+    },
+    {
+      "titulo": "El gemelo digital",
+      "inicio_s": 40.6
+    },
+    {
+      "titulo": "Mover el modelo 3D",
+      "inicio_s": 55.1
+    },
+    {
+      "titulo": "Opciones de representación",
+      "inicio_s": 71.5
+    },
+    {
+      "titulo": "Componentes y ficha técnica",
+      "inicio_s": 88.9
+    },
+    {
+      "titulo": "Pantalla completa",
+      "inicio_s": 103.2
+    },
+    {
+      "titulo": "Reproducir la telemetría",
+      "inicio_s": 114.9
+    },
+    {
+      "titulo": "Pestañas del gemelo",
+      "inicio_s": 141.4
+    },
+    {
+      "titulo": "Salud del satélite",
+      "inicio_s": 155.0
+    },
+    {
+      "titulo": "Observaciones",
+      "inicio_s": 170.9
+    },
+    {
+      "titulo": "El menú Módulos",
+      "inicio_s": 185.4
+    },
+    {
+      "titulo": "Telemetría",
+      "inicio_s": 197.9
+    },
+    {
+      "titulo": "Enlace RF y Simulación",
+      "inicio_s": 210.1
+    },
+    {
+      "titulo": "Análisis",
+      "inicio_s": 231.2
+    },
+    {
+      "titulo": "Avanzado y Validación",
+      "inicio_s": 248.8
+    },
+    {
+      "titulo": "Ayuda y cierre",
+      "inicio_s": 270.5
+    }
+  ]
+}

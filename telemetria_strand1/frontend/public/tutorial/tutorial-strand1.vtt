@@ -1,0 +1,217 @@
+WEBVTT
+
+1
+00:00:00.250 --> 00:00:05.288
+Bienvenido al tutorial de la plataforma de telemetría de STRaND-1,
+
+2
+00:00:05.288 --> 00:00:08.799
+un pequeño satélite británico lanzado en 2013.
+
+3
+00:00:08.799 --> 00:00:14.600
+En unos minutos verás cómo recorrer cada sección y qué puedes hacer en ella.
+
+4
+00:00:15.507 --> 00:00:17.519
+Arriba está el menú principal:
+
+5
+00:00:17.519 --> 00:00:23.891
+Inicio, Observaciones, el menú Módulos con las herramientas de análisis, y este Video Tutorial.
+
+6
+00:00:23.891 --> 00:00:29.056
+A la derecha ves si el servidor está en línea y el número NORAD del satélite.
+
+7
+00:00:29.956 --> 00:00:32.180
+La portada presenta el satélite.
+
+8
+00:00:32.180 --> 00:00:38.226
+El botón rojo, Verlo pasar sobre una antena, te lleva directamente a las observaciones,
+
+9
+00:00:38.226 --> 00:00:39.964
+que veremos más adelante.
+
+10
+00:00:40.866 --> 00:00:43.858
+Justo debajo está el gemelo digital:
+
+11
+00:00:43.858 --> 00:00:50.259
+una réplica en tres dimensiones de STRaND-1 que reproduce, evento por evento,
+
+12
+00:00:50.259 --> 00:00:54.415
+los datos que el satélite envió entre 2016 y 2023.
+
+13
+00:00:55.315 --> 00:00:57.747
+Con estos botones cambias la vista:
+
+14
+00:00:57.747 --> 00:01:02.193
+exterior, interior o explotada, y eliges el ángulo de la cámara.
+
+15
+00:01:02.193 --> 00:01:08.446
+También puedes arrastrar con el ratón para girar el modelo y usar la rueda para acercarte.
+
+16
+00:01:11.712 --> 00:01:17.925
+Abajo puedes plegar o desplegar paneles y antenas, mostrar las etiquetas de cada pieza,
+
+17
+00:01:17.925 --> 00:01:21.353
+activar el giro automático o el control gestual,
+
+18
+00:01:21.353 --> 00:01:25.423
+que usa la cámara web para mover el modelo con las manos.
+
+19
+00:01:29.161 --> 00:01:32.988
+Al seleccionar una pieza, en el modelo o en esta lista,
+
+20
+00:01:32.988 --> 00:01:37.094
+el panel Componente explica su función y muestra sus datos.
+
+21
+00:01:37.094 --> 00:01:40.504
+Debajo encontrarás la ficha técnica del satélite.
+
+22
+00:01:43.427 --> 00:01:49.940
+Con el botón Pantalla completa ves el modelo a toda pantalla, sin perder ninguno de sus controles.
+
+23
+00:01:49.940 --> 00:01:54.259
+Para volver, pulsa Salir de pantalla completa, o la tecla Escape.
+
+24
+00:01:55.160 --> 00:02:00.318
+La barra de reproducción recorre la telemetría histórica evento por evento.
+
+25
+00:02:00.318 --> 00:02:06.921
+Pulsa Reproducir y observa cómo cambian el instante, el diagnóstico y los valores de cada canal.
+
+26
+00:02:21.675 --> 00:02:23.367
+Las pestañas Subsistemas,
+
+27
+00:02:23.367 --> 00:02:29.594
+Estructura y Procedencia profundizan en cada parte del satélite y en el origen de cada dato,
+
+28
+00:02:29.594 --> 00:02:34.400
+para que siempre sepas si un valor es medido, derivado o no disponible.
+
+29
+00:02:35.300 --> 00:02:42.136
+Más abajo, Salud y supervisión revisa, parte por parte, la energía, la temperatura,
+
+30
+00:02:42.136 --> 00:02:46.336
+las comunicaciones, el computador y la orientación.
+
+31
+00:02:46.336 --> 00:02:50.207
+Cada dato indica de dónde sale y qué significa.
+
+32
+00:02:51.111 --> 00:02:56.953
+En Observaciones ves los pases de STRaND-1 sobre las estaciones de la red SatNOGS.
+
+33
+00:02:56.953 --> 00:03:04.718
+El globo terrestre y el mapa del cielo muestran por dónde pasó el satélite mientras la estación lo escuchaba.
+
+34
+00:03:05.618 --> 00:03:09.783
+El menú Módulos reúne las herramientas de análisis:
+
+35
+00:03:09.783 --> 00:03:15.256
+Telemetría, Enlace RF, Simulación, Análisis, Avanzado y Validación.
+
+36
+00:03:15.256 --> 00:03:17.298
+Empecemos por Telemetría.
+
+37
+00:03:18.199 --> 00:03:22.137
+Telemetría muestra cada trama tal como llegó, en hexadecimal,
+
+38
+00:03:22.137 --> 00:03:26.203
+junto con los campos de la baliza que sí se pudieron descifrar.
+
+39
+00:03:26.203 --> 00:03:29.496
+Puedes filtrar las tramas y revisarlas una por una.
+
+40
+00:03:30.399 --> 00:03:34.293
+Enlace RF supervisa la cadena simulada en GNU Radio:
+
+41
+00:03:34.293 --> 00:03:41.257
+ajustas la relación señal a ruido y observas el espectro, la constelación y la tasa de error.
+
+42
+00:03:41.257 --> 00:03:46.874
+Simulación resume los modelos del enlace, sus hallazgos y sus limitaciones.
+
+43
+00:03:51.403 --> 00:03:54.902
+En Análisis están las estadísticas de los mensajes:
+
+44
+00:03:54.902 --> 00:04:00.047
+la distribución de longitudes, las tramas por estación terrena y, al final,
+
+45
+00:04:00.047 --> 00:04:04.987
+las tramas recibidas a lo largo del tiempo, con el explorador de tramas.
+
+46
+00:04:09.073 --> 00:04:15.196
+Avanzado detecta anomalías con umbrales configurables y permite exportar los datos.
+
+47
+00:04:15.196 --> 00:04:19.032
+Validación comprueba científicamente los resultados:
+
+48
+00:04:19.032 --> 00:04:24.712
+el archivo sellado, la procedencia de cada trama y las pruebas automatizadas.
+
+49
+00:04:30.772 --> 00:04:35.850
+Puedes volver a este video cuando quieras desde el menú Video Tutorial,
+
+50
+00:04:35.850 --> 00:04:39.998
+y abajo a la derecha está LIRA, el asistente de la misión.
+
+51
+00:04:39.998 --> 00:04:40.642
+Recuerda:
+
+52
+00:04:40.642 --> 00:04:44.075
+cuando un dato no existe, la plataforma lo dice;
+
+53
+00:04:44.075 --> 00:04:45.290
+nunca lo inventa.
+
+54
+00:04:45.290 --> 00:04:47.293
+Gracias por ver el tutorial.

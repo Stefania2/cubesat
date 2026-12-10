@@ -18,6 +18,9 @@ const MODULOS = [
   { to: '/validacion', label: 'Validación' },
 ]
 
+/** Va a la derecha de «Módulos». */
+const TUTORIAL = { to: '/tutorial', label: 'Video Tutorial' }
+
 const CLASE_ITEM = (isActive: boolean) =>
   `relative flex items-center whitespace-nowrap px-2 text-[13px] font-medium transition-colors duration-200 after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:transition-colors xl:px-2.5 ${
     isActive
@@ -130,6 +133,9 @@ export function Header({ status }: { status: Status | null }) {
             </NavLink>
           ))}
           <MenuModulos />
+          <NavLink to={TUTORIAL.to} className={({ isActive }) => CLASE_ITEM(isActive)}>
+            {TUTORIAL.label}
+          </NavLink>
         </nav>
 
         <div className="ml-auto flex items-center gap-3 lg:ml-3">
@@ -165,9 +171,9 @@ export function Header({ status }: { status: Status | null }) {
 
       {abierto && (
         <nav className="border-t border-line bg-canvas px-4 py-3 lg:hidden" aria-label="Principal">
-          {[...NAV, { to: '', label: 'Módulos' }, ...MODULOS].map((item) =>
+          {[...NAV, { to: '', label: 'Módulos' }, ...MODULOS, { to: '', label: 'Ayuda' }, TUTORIAL].map((item) =>
             item.to === '' ? (
-              <div key="modulos" className="label-caps mt-3 border-t border-line px-3 pb-1 pt-3">
+              <div key={item.label} className="label-caps mt-3 border-t border-line px-3 pb-1 pt-3">
                 {item.label}
               </div>
             ) : (

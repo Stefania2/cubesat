@@ -11,6 +11,7 @@ import { Simulacion } from './pages/Simulacion'
 import { Analytics } from './pages/Analytics'
 import { Advanced } from './pages/Advanced'
 import { Docs } from './pages/Docs'
+import { VideoTutorial } from './pages/VideoTutorial'
 import { api, useApi } from './lib/api'
 
 const ValidacionCientifica = lazy(() =>
@@ -86,6 +87,7 @@ export default function App() {
             <Route path="/simulacion" element={<Simulacion />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/advanced" element={<Advanced />} />
+            <Route path="/tutorial" element={<VideoTutorial />} />
             {/* El gemelo y la salud viven ahora en el inicio; los enlaces antiguos siguen valiendo. */}
             <Route path="/gemelo" element={<Navigate to={{ pathname: '/', hash: '#gemelo' }} replace />} />
             <Route path="/salud" element={<RedirigirSalud />} />
