@@ -78,8 +78,7 @@ cyberlab/
 1. **Arquitectura, base de datos y autenticación** — hecho.
 2. **Motor de simulación, Mission Control y Telemetry** — hecho (ver abajo).
 3. **Scientific Data Center y Cybersecurity Lab** — hecho (ver abajo).
-4. SOC: línea temporal de incidentes, Blue Team (detectar, bloquear sesiones,
-   revocar credenciales, restaurar, verificar integridad, informes).
+4. **SOC y Blue Team** — hecho (ver abajo).
 
 ## Fase 2: motor de simulación
 
@@ -157,6 +156,31 @@ registro de seguridad con su severidad. El administrador ve el sandbox en
 Mission Control (selector de entorno) y puede restablecerlo
 (`POST /api/red/restablecer`). El SOC y el Blue Team (fase 4) trabajarán sobre
 esos incidentes.
+
+## Fase 4: Security Operations Center (`backend/app/soc.py`, `/api/soc/*`)
+
+Para operador y administrador (Blue Team). Trabaja sobre los incidentes que
+abren los detectores de la fase 3.
+
+- **Panorama**: incidentes activos por severidad, accesos fallidos, eventos
+  sospechosos, alertas de integridad, volumen extraído, cambios de
+  configuración, actividad de usuarios y sesiones; barra de eventos por
+  severidad (INFO, LOW, MEDIUM, HIGH, CRITICAL).
+- **Blue Team**: cola de incidentes con ciclo DETECTADO → INVESTIGANDO →
+  CONTENIDO → RESUELTO, evidencia del escenario, eventos relacionados, notas y
+  cronología. Respuestas: cerrar la sesión virtual del intruso, bloquear
+  transferencias, revocar una cuenta virtual (rota su contraseña), purgar
+  telemetría inyectada, mitigar interferencia, restaurar un conjunto desde el
+  original, verificar integridad, restaurar el satélite del sandbox y
+  desactivar la cuenta del atacante (solo admin). Cada respuesta se audita y
+  contiene el incidente; lanzada sin incidente, contiene los abiertos de su
+  escenario.
+- **Incident Timeline**: carriles por escenario con acciones del atacante,
+  detecciones y respuestas.
+- **Red Team**: marcador por escenario (acciones, detectados, contenidos,
+  resueltos, MTTD, MTTR) y actividad del atacante.
+- **Consola de eventos** con filtros, **informes** Markdown por incidente y
+  general, y **notificaciones** emergentes de eventos HIGH/CRITICAL.
 
 ## Procedencia de los valores
 

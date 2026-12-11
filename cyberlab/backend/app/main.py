@@ -15,7 +15,7 @@ from .models import Entorno
 from . import sandbox
 from .ciencia.catalogo import copiar_a_sandbox, sembrar_originales
 from .models import ConjuntoCientifico
-from .routers import admin, auth, ciencia, red, sim
+from .routers import admin, auth, ciencia, red, sim, soc
 from .semilla import sembrar
 from .simulacion.servicio import gestor
 
@@ -46,7 +46,7 @@ def preparar_simulaciones():
     sb.ganchos += [sandbox.actualizar_exfiltraciones, sandbox.monitor_integridad]
 
 
-app = FastAPI(title="STRaND-1 Cybersecurity Lab", version="0.3.0", lifespan=ciclo)
+app = FastAPI(title="STRaND-1 Cybersecurity Lab", version="0.4.0", lifespan=ciclo)
 app.add_middleware(CORSMiddleware, allow_origins=ajustes.cors_origenes, allow_credentials=True,
                    allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Content-Type", "X-Lab-Solicitud"])
 app.include_router(auth.router)
@@ -54,8 +54,9 @@ app.include_router(admin.router)
 app.include_router(sim.router)
 app.include_router(ciencia.router)
 app.include_router(red.router)
+app.include_router(soc.router)
 
 
 @app.get("/api/estado")
 def estado():
-    return {"sistema": "STRaND-1 Cybersecurity Lab", "fase": 3, "entorno": "virtual"}
+    return {"sistema": "STRaND-1 Cybersecurity Lab", "fase": 4, "entorno": "virtual"}

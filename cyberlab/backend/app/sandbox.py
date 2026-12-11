@@ -127,12 +127,14 @@ def analizar_comando(db: Session, atacante: Usuario, linea: str, sim) -> dict:
         decision = "CONTENIDO"
         # Contención: la sesión virtual del atacante se cierra.
         INCURSIONES.pop(atacante.id, None)
+        registrar_evento(db, sev, "comando_inyectado", f"Entrada maliciosa en la consola: «{linea[:60]}»", actor=atacante, entorno=SB)
         abrir_incidente(db, "inyeccion", f"Inyección en la consola del satélite: {hallazgos[0]['descripcion']}", sev,
                         atacante.id, {"linea": linea[:120]})
         respuesta = "Entrada en cuarentena. La sesión de consola se cerró y el intento quedó registrado."
     elif opcode in PRIVILEGIADOS:
         sev, decision = Severidad.CRITICAL, "RECHAZADO"
         hallazgos.append({"regla": "privilegiado", "severidad": sev.value, "descripcion": f"Comando privilegiado no autorizado: {opcode}"})
+        registrar_evento(db, sev, "comando_privilegiado", f"Comando privilegiado no autorizado: {opcode}", actor=atacante, entorno=SB)
         abrir_incidente(db, "inyeccion", f"Intento de comando privilegiado {opcode}", sev, atacante.id, {"linea": linea[:120]})
         respuesta = f"{opcode}: no figura en la lista autorizada del satélite."
     elif not GRAMATICA.match(limpia):
@@ -248,9 +250,6 @@ def verificar_copia(db: Session, codigo: str, actor_id: int | None) -> dict:
     return r
 
 
-_ultima_verificacion = {"t": 0.0}
-
-
 def monitor_integridad(db: Session, sim) -> None:
     """Verificación periódica automática de las copias (cada 30 pasos)."""
     if sim.pasos % 30:
@@ -260,8 +259,12 @@ def monitor_integridad(db: Session, sim) -> None:
             ya = c.historial and c.historial[-1].get("paso") == "Detectada alteración"
             if not ya:
                 c.historial = [*c.historial, {"nivel": "!!", "paso": "Detectada alteración", "fecha": ahora().isoformat(), "operador": "monitor-integridad"}]
-                abrir_incidente(db, "integridad", f"Monitor de integridad: {c.codigo} alterado", Severidad.CRITICAL, None,
-                                {"codigo": c.codigo})
+                from .models import EventoSeguridad
+                ultimo = (db.query(EventoSeguridad).filter_by(entorno=SB, categoria="escritura_datos")
+                          .filter(EventoSeguridad.descripcion.contains(c.codigo))
+                          .order_by(EventoSeguridad.id.desc()).first())
+                abrir_incidente(db, "integridad", f"Monitor de integridad: {c.codigo} alterado", Severidad.CRITICAL,
+                                ultimo.actor_id if ultimo else None, {"codigo": c.codigo})
 
 
 # ── Restablecer ─────────────────────────────────────────────────────────────

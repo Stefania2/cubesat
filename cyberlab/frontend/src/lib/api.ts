@@ -100,7 +100,40 @@ export const api = {
     pedir<{ detalle: string; hash_antes: string; hash_declarado_ahora: string }>('/api/red/integridad/alterar', { method: 'POST', body: json({ codigo, tipo, recalcular_hash }) }),
   verificarCopia: (codigo: string) => pedir<Verificacion>('/api/red/integridad/verificar', { method: 'POST', body: json({ codigo }) }),
   restablecerSandbox: () => pedir<unknown>('/api/red/restablecer', { method: 'POST' }),
+
+  socResumen: () => pedir<SocResumen>('/api/soc/resumen'),
+  socEventos: (q: { severidad_min?: string; entorno?: string; categoria?: string; desde_id?: number; limite?: number } = {}) =>
+    pedir<SocEvento[]>('/api/soc/eventos?' + new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))),
+  socIncidentes: () => pedir<IncidenteResumen[]>('/api/soc/incidentes'),
+  socIncidente: (id: number) => pedir<IncidenteDetalle>(`/api/soc/incidentes/${id}`),
+  socEstado: (id: number, estado: string, nota?: string) => pedir<IncidenteResumen>(`/api/soc/incidentes/${id}/estado`, { method: 'POST', body: json({ estado, nota }) }),
+  socNota: (id: number, texto: string) => pedir<unknown>(`/api/soc/incidentes/${id}/nota`, { method: 'POST', body: json({ texto }) }),
+  socAcciones: () => pedir<Record<string, string>>('/api/soc/acciones'),
+  socResponder: (accion: string, incidente_id?: number, objetivo?: string) =>
+    pedir<Record<string, unknown>>('/api/soc/respuesta', { method: 'POST', body: json({ accion, incidente_id, objetivo }) }),
+  socMarcador: () => pedir<Marcador[]>('/api/soc/marcador'),
 }
+
+export interface SocResumen {
+  eventos_24h: number; por_severidad: Record<Severidad, number>; incidentes_activos: number
+  incidentes_activos_por_severidad: Record<Severidad, number>; incidentes_por_estado: Record<string, number>
+  accesos_fallidos: number; eventos_sospechosos: number; alertas_integridad: number; exfiltracion_bytes: number
+  exfiltraciones: number; cambios_configuracion: number; actividad_usuarios: number; sesiones_activas: number
+}
+export interface SocEvento { id: number; ts: string; severidad: Severidad; categoria: string; entorno: string; actor: string | null; descripcion: string; incidente_id: number | null }
+export interface IncidenteResumen {
+  id: number; abierto: string; actualizado: string; escenario: string; nombre_escenario: string; titulo: string
+  severidad: Severidad; estado: 'DETECTADO' | 'INVESTIGANDO' | 'CONTENIDO' | 'RESUELTO'; actor: string | null
+  responsable: string | null; hechos: number; acciones: number; cerrado: string | null
+}
+export interface IncidenteDetalle extends Omit<IncidenteResumen, 'hechos'> {
+  hechos: { ts: string; titulo: string; [k: string]: unknown }[]
+  notas: { ts: string; autor: string; texto: string }[]
+  acciones_realizadas: { ts: string; autor: string; accion: string; objetivo: string | null; resultado: Record<string, unknown> }[]
+  eventos: SocEvento[]
+  evidencia: Record<string, unknown>
+}
+export interface Marcador { escenario: string; nombre: string; ataques: number; detectados: number; contenidos: number; resueltos: number; mttd_s: number | null; mttr_s: number | null }
 
 export interface Ficha {
   id: number; codigo: string; titulo: string; mision: string; capa: string

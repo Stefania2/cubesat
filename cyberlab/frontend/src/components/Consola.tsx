@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { ROLES } from '../lib/api'
 import { modulosDe } from '../lib/modulos'
 import { useSesion } from '../lib/sesion'
+import { Notificaciones } from './Notificaciones'
 
 function Reloj() {
   const [t, setT] = useState(() => new Date())
@@ -91,6 +92,7 @@ export function Consola() {
         <main className="rejilla min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
+        {!rojo && <Notificaciones />}
       </div>
     </div>
   )

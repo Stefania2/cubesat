@@ -14,6 +14,7 @@ import { MissionControl } from './pages/MissionControl'
 import { Telemetria } from './pages/Telemetria'
 import { Ciencia } from './pages/Ciencia'
 import { Ataque } from './pages/Ataque'
+import { Soc } from './pages/Soc'
 import { Proximamente } from './pages/Proximamente'
 
 function Cargando() {
@@ -43,7 +44,7 @@ function PaginaLogin() {
 
 const PAGINAS: Record<string, ReactNode> = {
   '/admin': <Admin />, '/cuenta': <Cuenta />, '/mision': <MissionControl />, '/telemetria': <Telemetria />,
-  '/ciencia': <Ciencia />, '/ataque': <Ataque />,
+  '/ciencia': <Ciencia />, '/ataque': <Ataque />, '/soc': <Soc />,
 }
 
 createRoot(document.getElementById('root')!).render(
