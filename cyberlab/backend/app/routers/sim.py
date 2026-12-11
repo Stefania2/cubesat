@@ -1,0 +1,154 @@
+"""Satélite virtual: estado, historial, alertas, comandos y WebSocket de telemetría.
+Operador y administrador; el control del motor (velocidad, pausa) solo el administrador."""
+import asyncio
+import contextlib
+from datetime import timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect, status
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from ..config import ajustes
+from ..db import SesionDB, obtener_db
+from ..deps import requiere_rol
+from ..models import AlertaOperacional, ComandoSimulado, Entorno, MuestraTelemetria, Rol, Severidad, Usuario, ahora
+from ..seguridad import registrar_evento, sesion_valida
+from ..simulacion.motor import COMANDOS
+from ..simulacion.parametros import ESTACIONES, UMBRALES, tabla
+from ..simulacion.servicio import gestor
+
+router = APIRouter(tags=["satélite virtual"])
+AZUL = (Rol.ADMINISTRATOR, Rol.SATELLITE_OPERATOR)
+operacion = requiere_rol(*AZUL)
+solo_admin = requiere_rol(Rol.ADMINISTRATOR)
+
+
+def _sim():
+    return gestor[Entorno.OPERACIONES]
+
+
+@router.get("/api/sim/estado")
+def estado(_: Usuario = Depends(operacion)):
+    s = _sim()
+    return {**s.mensaje(), "traza": s.motor.traza()}
+
+
+@router.get("/api/sim/historial")
+def historial(minutos: int = Query(15, ge=1, le=720), _: Usuario = Depends(operacion),
+              db: Session = Depends(obtener_db)):
+    """Muestras guardadas (una cada 5 s reales) de los últimos `minutos` reales."""
+    filas = (db.query(MuestraTelemetria)
+             .filter(MuestraTelemetria.entorno == Entorno.OPERACIONES,
+                     MuestraTelemetria.ts >= ahora() - timedelta(minutes=minutos))
+             .order_by(MuestraTelemetria.ts, MuestraTelemetria.id).all())
+    return [{k: f.datos[k] for k in ("t_sim", "orbita", "enlace", "eps", "obc", "adcs", "termico") if k in f.datos}
+            for f in filas]
+
+
+@router.get("/api/sim/alertas")
+def alertas(solo_activas: bool = False, limite: int = Query(100, ge=1, le=500), _: Usuario = Depends(operacion),
+            db: Session = Depends(obtener_db)):
+    q = db.query(AlertaOperacional).filter_by(entorno=Entorno.OPERACIONES)
+    if solo_activas:
+        q = q.filter_by(activa=True)
+    return [{"id": a.id, "ts": a.ts, "t_sim": a.t_sim, "subsistema": a.subsistema, "variable": a.variable,
+             "nivel": a.nivel, "valor": a.valor, "umbral": a.umbral, "mensaje": a.mensaje, "activa": a.activa,
+             "resuelta": a.resuelta}
+            for a in q.order_by(AlertaOperacional.ts.desc(), AlertaOperacional.id.desc()).limit(limite)]
+
+
+@router.get("/api/sim/parametros")
+def parametros(_: Usuario = Depends(operacion)):
+    return {"parametros": tabla(), "estaciones": ESTACIONES,
+            "umbrales": [{"subsistema": s, "variable": v, "comparacion": op, "aviso": a, "critico": c, "unidad": u,
+                          "procedencia": "supuesto"} for s, v, _, op, a, c, u in UMBRALES]}
+
+
+class PeticionComando(BaseModel):
+    comando: str = Field(min_length=1, max_length=80)
+
+
+@router.get("/api/sim/comandos")
+def comandos(_: Usuario = Depends(operacion), db: Session = Depends(obtener_db)):
+    recientes = (db.query(ComandoSimulado).filter_by(entorno=Entorno.OPERACIONES)
+                 .order_by(ComandoSimulado.ts.desc(), ComandoSimulado.id.desc()).limit(30).all())
+    autores = {u.id: u.username for u in db.query(Usuario).all()}
+    return {"catalogo": COMANDOS,
+            "recientes": [{"id": c.id, "ts": c.ts, "comando": c.comando, "estado": c.estado, "resultado": c.resultado,
+                           "ejecutado": c.ejecutado, "autor": autores.get(c.usuario_id)} for c in recientes]}
+
+
+@router.post("/api/sim/comandos", status_code=202)
+def enviar_comando(p: PeticionComando, u: Usuario = Depends(operacion), db: Session = Depends(obtener_db)):
+    """Solo comandos de la lista autorizada. Se encolan y se ejecutan en el próximo contacto."""
+    texto = p.comando.strip().upper()
+    if texto not in COMANDOS:
+        db.add(ComandoSimulado(entorno=Entorno.OPERACIONES, usuario_id=u.id, comando=p.comando[:80],
+                               estado="RECHAZADO", resultado="Comando fuera de la lista autorizada", ejecutado=ahora()))
+        registrar_evento(db, Severidad.MEDIUM, "comando_rechazado",
+                         f"{u.username} envió un comando no autorizado: «{p.comando[:60]}»", actor=u,
+                         entorno=Entorno.OPERACIONES)
+        db.commit()
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Comando fuera de la lista autorizada.")
+    c = ComandoSimulado(entorno=Entorno.OPERACIONES, usuario_id=u.id, comando=texto, estado="EN_COLA")
+    db.add(c)
+    db.flush()
+    _sim().motor.encolar(texto, u.username, c.id)
+    registrar_evento(db, Severidad.INFO, "comando", f"{u.username} encoló {texto}", actor=u,
+                     entorno=Entorno.OPERACIONES, datos={"comando_id": c.id})
+    db.commit()
+    return {"id": c.id, "estado": c.estado,
+            "nota": "Se ejecutará en cuanto el satélite tenga contacto con una estación."}
+
+
+class Control(BaseModel):
+    factor: float | None = Field(default=None, ge=1, le=120)
+    pausada: bool | None = None
+
+
+@router.post("/api/sim/control")
+def control(p: Control, u: Usuario = Depends(solo_admin), db: Session = Depends(obtener_db)):
+    s = _sim()
+    cambios = []
+    if p.factor is not None and p.factor != s.factor:
+        cambios.append(f"velocidad ×{s.factor:g} → ×{p.factor:g}")
+        s.factor = p.factor
+    if p.pausada is not None and p.pausada != s.pausada:
+        cambios.append("pausada" if p.pausada else "reanudada")
+        s.pausada = p.pausada
+    if cambios:
+        registrar_evento(db, Severidad.MEDIUM, "configuracion", f"{u.username} cambió la simulación: {', '.join(cambios)}",
+                         actor=u, entorno=Entorno.OPERACIONES)
+        db.commit()
+    return {"factor": s.factor, "pausada": s.pausada}
+
+
+@router.websocket("/ws/telemetria")
+async def ws_telemetria(ws: WebSocket):
+    # Origen: evita que una página de otro sitio abra el socket con la cookie del usuario.
+    origen = ws.headers.get("origin")
+    if origen and origen not in ajustes.cors_origenes:
+        await ws.close(code=4403)
+        return
+    with SesionDB() as db:
+        s = sesion_valida(db, ws.cookies.get(ajustes.cookie_nombre))
+        permitido = s is not None and s.usuario.rol in AZUL
+    if not permitido:
+        await ws.close(code=4401)
+        return
+    await ws.accept()
+    sim = _sim()
+    cola: asyncio.Queue = asyncio.Queue(maxsize=30)
+    sim.suscriptores.add(cola)
+    try:
+        await ws.send_json({"tipo": "historial", "muestras": list(sim.buffer)[-300:]})
+        await ws.send_json({"tipo": "muestra", **sim.mensaje(), "traza": sim.motor.traza()})
+        while True:
+            m = await cola.get()
+            await ws.send_json({"tipo": "muestra", **m})
+    except (WebSocketDisconnect, RuntimeError):
+        pass
+    finally:
+        sim.suscriptores.discard(cola)
+        with contextlib.suppress(Exception):
+            await ws.close()
