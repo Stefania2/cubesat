@@ -103,9 +103,10 @@ export function Lira() {
   // Navegación: la ejecuta el propio panel (vive dentro del router).
   useEffect(() => suscribir('navegar', (a) => {
     const { ruta, pagina, seccion } = a.parametros
-    if (pagina === 'inicio' && seccion) navigate({ pathname: '/', hash: `#${seccion}` })
+    // «inicio» del backend es el panel (gemelo y salud); la portada «/» es solo presentación.
+    if (pagina === 'inicio' && seccion) navigate({ pathname: '/panel', hash: `#${seccion}` })
     else if (pagina === 'validacion' && seccion) navigate(`/validacion?seccion=${seccion}`)
-    else navigate(ruta)
+    else navigate(ruta === '/' ? '/panel' : ruta)
   }), [navigate])
 
   useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }) }, [lineas, abierta])
@@ -113,7 +114,7 @@ export function Lira() {
   // Página en pantalla: decide órdenes ambiguas («pausa la simulación»).
   const { pathname } = useLocation()
   useEffect(() => {
-    const pagina = ({ '/': 'inicio', '/observations': 'observaciones', '/telemetry': 'telemetria', '/enlace': 'enlace',
+    const pagina = ({ '/': 'portada', '/panel': 'inicio', '/tutorial': 'tutorial', '/observations': 'observaciones', '/telemetry': 'telemetria', '/enlace': 'enlace',
       '/simulacion': 'simulacion', '/analytics': 'analisis', '/advanced': 'avanzado', '/validacion': 'validacion',
       '/docs': 'documentacion' } as Record<string, string>)[pathname] ?? pathname
     actualizarContexto({ pagina })
@@ -149,12 +150,12 @@ export function Lira() {
     const orden = [...acciones].sort((a, b) => (a.nombre === 'navegar' ? -1 : b.nombre === 'navegar' ? 1 : 0))
     // Una acción de una página que no está en pantalla la lleva allí; la acción
     // espera en la cola del bus hasta que la página se monte.
-    const destinos: Record<string, string> = { enlace: '/enlace', gemelo: '/' }
+    const destinos: Record<string, string> = { enlace: '/enlace', gemelo: '/panel' }
     const ruta = window.location.pathname
     const prefijoDe = (n: string) => (n === 'restablecer_vista' ? 'gemelo' : n.split('_')[0])
     const navega = orden.some((a) => a.nombre === 'navegar')
     const destino = orden.map((a) => destinos[prefijoDe(a.nombre)]).find((d) => d && d !== ruta)
-    if (!navega && destino) navigate(destino === '/' ? { pathname: '/', hash: '#gemelo' } : destino)
+    if (!navega && destino) navigate(destino === '/panel' ? { pathname: '/panel', hash: '#gemelo' } : destino)
     orden.forEach((a) => emitir(a))
   }, [navigate])
 

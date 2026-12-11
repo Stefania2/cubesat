@@ -12,6 +12,7 @@ import { Analytics } from './pages/Analytics'
 import { Advanced } from './pages/Advanced'
 import { Docs } from './pages/Docs'
 import { VideoTutorial } from './pages/VideoTutorial'
+import { Landing } from './pages/Landing'
 import { api, useApi } from './lib/api'
 
 const ValidacionCientifica = lazy(() =>
@@ -44,10 +45,16 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
   }
 }
 
-/** /salud?seccion=eps lleva al inicio conservando la sección elegida. */
+/** /salud?seccion=eps lleva al panel conservando la sección elegida. */
 function RedirigirSalud() {
   const { search } = useLocation()
-  return <Navigate to={{ pathname: '/', search, hash: '#salud' }} replace />
+  return <Navigate to={{ pathname: '/panel', search, hash: '#salud' }} replace />
+}
+
+/** La portada ocupa una sola pantalla: sin pie. */
+function PieSegunRuta() {
+  const { pathname } = useLocation()
+  return pathname === '/' ? null : <Footer />
 }
 
 function Footer() {
@@ -80,7 +87,8 @@ export default function App() {
         <Header status={status} />
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-8 sm:px-6 sm:py-10">
           <Routes>
-            <Route path="/" element={<Dashboard status={status} />} />
+            <Route path="/" element={<Landing status={status} />} />
+            <Route path="/panel" element={<Dashboard status={status} />} />
             <Route path="/observations" element={<Observations />} />
             <Route path="/telemetry" element={<Telemetry />} />
             <Route path="/enlace" element={<ErrorBoundary><EnlaceRF /></ErrorBoundary>} />
@@ -88,8 +96,8 @@ export default function App() {
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/advanced" element={<Advanced />} />
             <Route path="/tutorial" element={<VideoTutorial />} />
-            {/* El gemelo y la salud viven ahora en el inicio; los enlaces antiguos siguen valiendo. */}
-            <Route path="/gemelo" element={<Navigate to={{ pathname: '/', hash: '#gemelo' }} replace />} />
+            {/* El gemelo y la salud viven en el panel; los enlaces antiguos siguen valiendo. */}
+            <Route path="/gemelo" element={<Navigate to={{ pathname: '/panel', hash: '#gemelo' }} replace />} />
             <Route path="/salud" element={<RedirigirSalud />} />
             <Route
               path="/validacion"
@@ -111,7 +119,7 @@ export default function App() {
             />
           </Routes>
         </main>
-        <Footer />
+        <PieSegunRuta />
         <Lira />
       </div>
     </BrowserRouter>

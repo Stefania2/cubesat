@@ -5,6 +5,7 @@ import type { Status } from '../lib/api'
 
 const NAV = [
   { to: '/', label: 'Inicio', end: true },
+  { to: '/panel', label: 'Panel' },
   { to: '/observations', label: 'Observaciones' },
 ]
 
