@@ -26,7 +26,13 @@ export interface Muestra {
   alertas_activas: Alerta[]
   alertas_nuevas?: Alerta[]
   traza?: [number, number][]
+  // Solo en el sandbox
+  manipulacion?: { grupo: string; campo: string; original: number | string; manipulado: number | string }[]
+  anomalias?: { clave: string; titulo: string; severidad: string }[]
+  interferencia?: { nivel_db: number; modo: string }
 }
+
+export type Entorno = 'OPERACIONES' | 'SANDBOX_RED'
 
 /** Punto compacto para las gráficas. */
 export interface Punto {
@@ -43,16 +49,79 @@ export type Conexion = 'conectando' | 'en_linea' | 'sin_conexion' | 'sin_permiso
 interface Almacen { actual: Muestra | null; serie: Punto[]; traza: [number, number][]; conexion: Conexion; eventos: Alerta[] }
 
 const MAX = 900
-let estado: Almacen = { actual: null, serie: [], traza: [], conexion: 'conectando', eventos: [] }
-const oyentes = new Set<() => void>()
-let ws: WebSocket | null = null
-let reintento = 0
-let temporizador: number | undefined
+const VACIO: Almacen = { actual: null, serie: [], traza: [], conexion: 'conectando', eventos: [] }
 
-const emitir = (cambio: Partial<Almacen>) => {
-  estado = { ...estado, ...cambio }
-  oyentes.forEach((f) => f())
+/** Un almacén y una conexión por entorno (operaciones y sandbox del Red Team). */
+class Canal {
+  estado: Almacen = VACIO
+  oyentes = new Set<() => void>()
+  ws: WebSocket | null = null
+  reintento = 0
+  temporizador: number | undefined
+  constructor(public entorno: Entorno) {}
+
+  emitir(cambio: Partial<Almacen>) {
+    this.estado = { ...this.estado, ...cambio }
+    this.oyentes.forEach((f) => f())
+  }
+
+  conectar() {
+    clearTimeout(this.temporizador)
+    const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/telemetria?entorno=${this.entorno}`
+    const ws = new WebSocket(url)
+    this.ws = ws
+    this.emitir({ conexion: 'conectando' })
+    ws.onopen = () => { this.reintento = 0; this.emitir({ conexion: 'en_linea' }) }
+    ws.onmessage = (ev) => {
+      const m = JSON.parse(ev.data)
+      if (m.tipo === 'historial') {
+        const muestras = m.muestras as Muestra[]
+        const traza = [...muestras].reverse().find((x) => x.traza)?.traza
+        this.emitir({ serie: muestras.map(aPunto).slice(-MAX), ...(traza ? { traza } : {}) })
+      } else if (m.tipo === 'muestra') {
+        const mu = m as Muestra
+        const serie = [...this.estado.serie, aPunto(mu)]
+        this.emitir({
+          actual: mu,
+          serie: serie.length > MAX ? serie.slice(-MAX) : serie,
+          ...(mu.traza ? { traza: mu.traza } : {}),
+          ...(mu.alertas_nuevas?.length ? { eventos: [...mu.alertas_nuevas, ...this.estado.eventos].slice(0, 50) } : {}),
+        })
+      }
+    }
+    ws.onclose = (ev) => {
+      if (this.ws !== ws) return
+      this.ws = null
+      if (ev.code === 4401 || ev.code === 4403) { this.emitir({ conexion: 'sin_permiso' }); return }
+      this.emitir({ conexion: 'sin_conexion' })
+      if (this.oyentes.size) {
+        this.reintento = Math.min(this.reintento + 1, 5)
+        this.temporizador = window.setTimeout(() => this.conectar(), 1000 * 2 ** this.reintento)
+      }
+    }
+  }
+
+  suscribir = (f: () => void) => {
+    this.oyentes.add(f)
+    if (!this.ws && this.oyentes.size === 1) this.conectar()
+    return () => {
+      this.oyentes.delete(f)
+      if (!this.oyentes.size) this.cerrar()
+    }
+  }
+
+  cerrar() {
+    clearTimeout(this.temporizador)
+    const ws = this.ws
+    this.ws = null
+    ws?.close()
+    this.estado = VACIO
+  }
+
+  leer = () => this.estado
 }
+
+const canales: Record<Entorno, Canal> = { OPERACIONES: new Canal('OPERACIONES'), SANDBOX_RED: new Canal('SANDBOX_RED') }
 
 export const aPunto = (m: Muestra): Punto => {
   const d = new Date(m.t_sim)
@@ -70,61 +139,12 @@ export const aPunto = (m: Muestra): Punto => {
   }
 }
 
-function conectar() {
-  clearTimeout(temporizador)
-  const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/telemetria`
-  ws = new WebSocket(url)
-  emitir({ conexion: 'conectando' })
-  ws.onopen = () => { reintento = 0; emitir({ conexion: 'en_linea' }) }
-  ws.onmessage = (ev) => {
-    const m = JSON.parse(ev.data)
-    if (m.tipo === 'historial') {
-      const muestras = m.muestras as Muestra[]
-      const traza = [...muestras].reverse().find((x) => x.traza)?.traza
-      emitir({ serie: muestras.map(aPunto).slice(-MAX), ...(traza ? { traza } : {}) })
-    } else if (m.tipo === 'muestra') {
-      const mu = m as Muestra
-      const serie = [...estado.serie, aPunto(mu)]
-      emitir({
-        actual: mu,
-        serie: serie.length > MAX ? serie.slice(-MAX) : serie,
-        ...(mu.traza ? { traza: mu.traza } : {}),
-        ...(mu.alertas_nuevas?.length ? { eventos: [...mu.alertas_nuevas, ...estado.eventos].slice(0, 50) } : {}),
-      })
-    }
-  }
-  ws.onclose = (ev) => {
-    ws = null
-    if (ev.code === 4401 || ev.code === 4403) { emitir({ conexion: 'sin_permiso' }); return }
-    emitir({ conexion: 'sin_conexion' })
-    if (oyentes.size) {
-      reintento = Math.min(reintento + 1, 5)
-      temporizador = window.setTimeout(conectar, 1000 * 2 ** reintento)
-    }
-  }
-}
-
-function suscribir(f: () => void) {
-  oyentes.add(f)
-  if (!ws && oyentes.size === 1) conectar()
-  return () => {
-    oyentes.delete(f)
-    if (!oyentes.size) {
-      clearTimeout(temporizador)
-      ws?.close()
-      ws = null
-      estado = { ...estado, conexion: 'conectando' }
-    }
-  }
-}
-
-export function useTelemetria(): Almacen {
-  return useSyncExternalStore(suscribir, () => estado)
+export function useTelemetria(entorno: Entorno = 'OPERACIONES'): Almacen {
+  const c = canales[entorno]
+  return useSyncExternalStore(c.suscribir, c.leer)
 }
 
 /** Al cerrar sesión: se olvida todo lo recibido. */
 export function olvidarTelemetria() {
-  ws?.close()
-  ws = null
-  estado = { actual: null, serie: [], traza: [], conexion: 'conectando', eventos: [] }
+  Object.values(canales).forEach((c) => c.cerrar())
 }

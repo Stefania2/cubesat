@@ -79,8 +79,61 @@ export const api = {
   comandos: () => pedir<{ catalogo: Record<string, string>; recientes: ComandoHist[] }>('/api/sim/comandos'),
   enviarComando: (comando: string) =>
     pedir<{ id: number; estado: string; nota: string }>('/api/sim/comandos', { method: 'POST', body: json({ comando }) }),
-  controlSim: (d: { factor?: number; pausada?: boolean }) =>
-    pedir<{ factor: number; pausada: boolean }>('/api/sim/control', { method: 'POST', body: json(d) }),
+  controlSim: (d: { factor?: number; pausada?: boolean }, entorno = 'OPERACIONES') =>
+    pedir<{ factor: number; pausada: boolean }>(`/api/sim/control?entorno=${entorno}`, { method: 'POST', body: json(d) }),
+
+  conjuntos: () => pedir<Ficha[]>('/api/ciencia/conjuntos'),
+  capa: (codigo: string) => pedir<GeoJSON.FeatureCollection>(`/api/ciencia/conjuntos/${codigo}/capa`),
+  verificarOriginal: (codigo: string) => pedir<Verificacion>(`/api/ciencia/conjuntos/${codigo}/verificar`, { method: 'POST' }),
+
+  red: () => pedir<EstadoRed>('/api/red/estado'),
+  consecuencias: () => pedir<Consecuencias>('/api/red/consecuencias'),
+  intento: (usuario: string, contrasena: string) => pedir<ResultadoAcceso>('/api/red/acceso/intento', { method: 'POST', body: json({ usuario, contrasena }) }),
+  diccionario: (usuario: string) => pedir<(ResultadoAcceso & { probada: string })[]>('/api/red/acceso/diccionario', { method: 'POST', body: json({ usuario }) }),
+  salirIncursion: () => pedir<unknown>('/api/red/acceso/salir', { method: 'POST' }),
+  manipular: (grupo: string, campo: string, valor: number | string) => pedir<unknown>('/api/red/telemetria/manipular', { method: 'POST', body: json({ grupo, campo, valor }) }),
+  limpiarManipulacion: () => pedir<unknown>('/api/red/telemetria/limpiar', { method: 'POST' }),
+  exfiltrar: (codigo: string) => pedir<unknown>('/api/red/exfiltracion', { method: 'POST', body: json({ codigo }) }),
+  consola: (linea: string) => pedir<AnalisisComando>('/api/red/consola', { method: 'POST', body: json({ linea }) }),
+  interferir: (nivel_db: number, modo: string) => pedir<unknown>('/api/red/interferencia', { method: 'POST', body: json({ nivel_db, modo }) }),
+  alterar: (codigo: string, tipo: string, recalcular_hash: boolean) =>
+    pedir<{ detalle: string; hash_antes: string; hash_declarado_ahora: string }>('/api/red/integridad/alterar', { method: 'POST', body: json({ codigo, tipo, recalcular_hash }) }),
+  verificarCopia: (codigo: string) => pedir<Verificacion>('/api/red/integridad/verificar', { method: 'POST', body: json({ codigo }) }),
+  restablecerSandbox: () => pedir<unknown>('/api/red/restablecer', { method: 'POST' }),
+}
+
+export interface Ficha {
+  id: number; codigo: string; titulo: string; mision: string; capa: string
+  clasificacion: 'PUBLICO' | 'INTERNO' | 'RESTRINGIDO' | 'CONFIDENCIAL'
+  adquirido: string; sha256: string; entorno: string; bytes: number; elementos: number
+  metadatos: { bbox: [number, number, number, number]; sensor: string; nivel: string; resolucion_m: number | null; orbita: number
+    elevacion_solar_deg: number; nubosidad_pct: number; zona: string; crs: string; aviso: string; clases?: Record<string, string> }
+  historial: { nivel: string; paso: string; fecha: string; operador: string }[]
+  permisos?: { ver: boolean; descargar: boolean }
+}
+export interface Verificacion {
+  codigo: string; entorno: string; hash_registrado: string | null; firma_registro_valida: boolean
+  hash_declarado: string; hash_calculado: string; resultado: 'INTEGRO' | 'ALTERADO'; motivo: string; verificado: string
+}
+export interface ResultadoAcceso { usuario: string; resultado: 'RECHAZADO' | 'BLOQUEADA' | 'ACCESO CONCEDIDO'; motivo: string; intentos?: number; ts: string }
+export interface AnalisisComando {
+  linea: string; opcode: string | null; decision: 'ACEPTADO' | 'RECHAZADO' | 'CONTENIDO'; severidad: Severidad
+  hallazgos: { regla: string; severidad: Severidad; descripcion: string }[]; respuesta: string; ts: string
+}
+export interface EstadoRed {
+  incursion: { cuenta: string; desde: string } | null
+  cuentas: { usuario: string; descripcion: string; intentos: number; bloqueada: boolean; revocada: boolean }[]
+  diccionario: string[]
+  conjuntos: Ficha[]
+  exfiltraciones: { id: number; codigo: string; clasificacion: string; bytes_total: number; bytes: number; tasa_bps: number
+    inicio: string; estado: 'EN_CURSO' | 'COMPLETADA' | 'BLOQUEADA'; detectada: boolean; incidente_id: number | null }[]
+  manipulaciones: { grupo: string; campo: string; valor: number | string }[]
+  interferencia: { nivel_db: number; modo: string }
+  comandos: string[]
+}
+export interface Consecuencias {
+  eventos: { id: number; ts: string; severidad: Severidad; categoria: string; descripcion: string; propio: boolean }[]
+  incidentes: { id: number; abierto: string; escenario: string; titulo: string; severidad: Severidad; estado: string; propio: boolean; hechos: number }[]
 }
 
 export interface AlertaHist {

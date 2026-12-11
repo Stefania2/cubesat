@@ -77,9 +77,7 @@ cyberlab/
 
 1. **Arquitectura, base de datos y autenticación** — hecho.
 2. **Motor de simulación, Mission Control y Telemetry** — hecho (ver abajo).
-3. Scientific Data Center (mapa sintético de Guildford con Leaflet, metadatos,
-   hashes, control de acceso) y los seis escenarios del Cybersecurity Lab sobre
-   una copia aislada del estado.
+3. **Scientific Data Center y Cybersecurity Lab** — hecho (ver abajo).
 4. SOC: línea temporal de incidentes, Blue Team (detectar, bloquear sesiones,
    revocar credenciales, restaurar, verificar integridad, informes).
 
@@ -115,6 +113,50 @@ API: `GET /api/sim/{estado,historial,alertas,parametros,comandos}`,
 Para una segunda copia de pruebas sin tocar la que está en uso:
 `LAB_CORS_ORIGENES='["http://localhost:5181"]' uvicorn … --port 8101` y
 `LAB_API=http://127.0.0.1:8101 LAB_PUERTO=5181 npx vite`.
+
+## Fase 3: datos científicos y escenarios de ataque
+
+### Scientific Data Center (`backend/app/ciencia/`, `/api/ciencia/*`)
+
+Misión **CITY-MAPPING-GLD** sobre Guildford. Los cinco conjuntos son
+**sintéticos** (reglas alrededor del centro y del río Wey, semilla fija) y lo
+dicen en sus metadatos, en la página y en cada descarga.
+
+| Conjunto | Capa | Clasificación | Operador | Admin |
+| --- | --- | --- | --- | --- |
+| SDC-GLD-001 | huella y puntos de control | PUBLICO | ver · descargar | todo |
+| SDC-GLD-002 | cobertura del suelo | INTERNO | ver · descargar | todo |
+| SDC-GLD-003 | NDVI | INTERNO | ver · descargar | todo |
+| SDC-GLD-004 | instalaciones (inventadas) | RESTRINGIDO | solo ver | todo |
+| SDC-GLD-005 | escena L0 y calibración | CONFIDENCIAL | — | todo |
+
+El Red Team no ve los originales. Cada denegación y cada descarga quedan
+auditadas. **Integridad**: SHA-256 del JSON canónico, guardado en
+`registro_integridad` y firmado con HMAC-SHA256; la clave se genera sola en
+`backend/.clave_integridad` (600, ignorada por git). La verificación compara con
+el registro firmado, así que recalcular el hash de la ficha no oculta un cambio.
+Fondo cartográfico: OpenStreetMap / CARTO (requiere internet en el navegador).
+
+### Cybersecurity Lab (`backend/app/sandbox.py`, `/api/red/*`)
+
+Entorno `SANDBOX_RED`: un segundo satélite simulado (otra semilla), copias de los
+conjuntos y una consola de estación terrena virtual con tres cuentas. Ningún
+escenario ejecuta comandos del sistema, abre conexiones ni toca `OPERACIONES`.
+
+| Escenario | Qué hace el atacante | Qué detecta el sistema |
+| --- | --- | --- |
+| 1 Unauthorized Access | intentos manuales o un diccionario fijo de 12 contraseñas contra las cuentas virtuales (`gs-mant` tiene una débil a propósito) | fallos, identidades inexistentes, bloqueo tras 5 fallos, acceso tras varios fallos (CRITICAL) |
+| 2 Telemetry Manipulation | sobrescribe valores publicados (voltaje, carga, temperaturas, CPU, actitud, estado del enlace); el motor sigue con los reales | detectores de coherencia física: voltaje/carga, saltos térmicos o de actitud imposibles, enlace contra geometría |
+| 3 Data Exfiltration | con sesión del escenario 1, «extrae» copias; el progreso se calcula a 16 kB/s supuestos, no se envía nada | DLP por volumen (48 kB) o por clasificación (20 % de un RESTRINGIDO/CONFIDENCIAL) |
+| 4 Command Injection | escribe en la consola del satélite | gramática `OPCODE [ARG…]` y reglas (encadenamiento, SQL, rutas, control, longitud, opcodes privilegiados); la inyección se contiene y cierra la sesión |
+| 5 Communication Interference | añade 0–40 dB de ruido, continuo o pulsado | Eb/N0 medido frente al que permite la geometría (déficit > 6 dB) |
+| 6 Data Integrity Attack | reclasifica celdas, inserta un elemento o cambia metadatos; puede recalcular el hash | verificación contra el registro firmado y monitor automático cada 30 pasos |
+
+Cada detección abre o escala un **incidente** (`incidentes`) y escribe en el
+registro de seguridad con su severidad. El administrador ve el sandbox en
+Mission Control (selector de entorno) y puede restablecerlo
+(`POST /api/red/restablecer`). El SOC y el Blue Team (fase 4) trabajarán sobre
+esos incidentes.
 
 ## Procedencia de los valores
 

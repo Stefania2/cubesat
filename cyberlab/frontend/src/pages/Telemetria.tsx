@@ -15,7 +15,7 @@ const SUBS: [Sub, string][] = [
 
 interface Serie { clave: keyof Punto; nombre: string; color: string }
 
-function Grafica({ titulo, datos, series, unidad, log, dominio }: {
+export function Grafica({ titulo, datos, series, unidad, log, dominio }: {
   titulo: string; datos: Punto[]; series: Serie[]; unidad: string; log?: boolean; dominio?: [number | 'auto', number | 'auto']
 }) {
   return (

@@ -137,11 +137,11 @@ class Motor:
         return out
 
     # ── Enlace ───────────────────────────────────────────────────────────
-    def presupuesto(self, distancia_km: float) -> dict:
+    def presupuesto(self, distancia_km: float, con_interferencia: bool = True) -> dict:
         f = v("frecuencia_mhz") * 1e6
         fspl = 20 * math.log10(4 * math.pi * distancia_km * 1e3 * f / (C * 1e3))
         pr_dbm = v("p_tx_dbm") + v("g_tx_dbi") + v("g_rx_dbi") - v("perdidas_fijas_db") - fspl
-        n0_dbm_hz = K_DB + 10 * math.log10(v("t_sys_k")) + 30 + self.e.interferencia_db
+        n0_dbm_hz = K_DB + 10 * math.log10(v("t_sys_k")) + 30 + (self.e.interferencia_db if con_interferencia else 0.0)
         cn0 = pr_dbm - n0_dbm_hz
         ebn0 = cn0 - 10 * math.log10(v("tasa_bit_bps")) - v("l_impl_db")
         ber = min(0.5, 0.5 * math.exp(-(10 ** (ebn0 / 10)) / 2))          # FSK binaria no coherente

@@ -31,6 +31,9 @@ class Ajustes(BaseSettings):
     archivo_credenciales: Path = RAIZ_BACKEND / ".credenciales_demo.txt"
     sembrar_demo: bool = True
 
+    # Clave HMAC del registro de integridad de los datos científicos (se genera sola).
+    archivo_clave_integridad: Path = RAIZ_BACKEND / ".clave_integridad"
+
     # El ciclo de simulación en segundo plano (las pruebas lo desactivan y avanzan a mano).
     simulacion_activa: bool = True
 

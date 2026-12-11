@@ -145,3 +145,89 @@ class ComandoSimulado(Base):
     estado: Mapped[str] = mapped_column(String(12))          # EN_COLA | EJECUTADO | RECHAZADO
     resultado: Mapped[str | None] = mapped_column(String(200), nullable=True)
     ejecutado: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# ── Fase 3: datos científicos sintéticos, sandbox del Red Team e incidentes ───
+
+class Clasificacion(str, enum.Enum):
+    PUBLICO = "PUBLICO"
+    INTERNO = "INTERNO"
+    RESTRINGIDO = "RESTRINGIDO"
+    CONFIDENCIAL = "CONFIDENCIAL"
+
+
+class ConjuntoCientifico(Base):
+    """Conjunto de observación SINTÉTICO. Los originales viven en OPERACIONES;
+    el Red Team solo toca copias en SANDBOX_RED (`origen_id` apunta al original)."""
+    __tablename__ = "conjuntos_cientificos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    entorno: Mapped[Entorno] = mapped_column(Enum(Entorno, name="entorno_lab"), index=True)
+    codigo: Mapped[str] = mapped_column(String(40), index=True)
+    titulo: Mapped[str] = mapped_column(String(160))
+    mision: Mapped[str] = mapped_column(String(60))
+    capa: Mapped[str] = mapped_column(String(40))
+    clasificacion: Mapped[Clasificacion] = mapped_column(Enum(Clasificacion, name="clasificacion_lab"))
+    adquirido: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    metadatos: Mapped[dict] = mapped_column(JSON)
+    contenido: Mapped[dict] = mapped_column(JSON)          # GeoJSON FeatureCollection
+    sha256: Mapped[str] = mapped_column(String(64))        # hash declarado en la ficha (alterable)
+    historial: Mapped[list] = mapped_column(JSON)
+    origen_id: Mapped[int | None] = mapped_column(ForeignKey("conjuntos_cientificos.id"), nullable=True)
+
+
+class RegistroIntegridad(Base):
+    """Registro de integridad de los originales: hash + firma HMAC con la clave
+    del servidor. Solo se escribe al publicar un original; nunca desde el sandbox."""
+    __tablename__ = "registro_integridad"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    codigo: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    sha256: Mapped[str] = mapped_column(String(64))
+    firma: Mapped[str] = mapped_column(String(64))
+    registrado: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class CuentaVirtual(Base):
+    """Cuentas de la consola de la estación terrena VIRTUAL del sandbox. No son
+    cuentas del laboratorio: no dan acceso a nada fuera del escenario."""
+    __tablename__ = "cuentas_virtuales"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    usuario: Mapped[str] = mapped_column(String(40), unique=True)
+    descripcion: Mapped[str] = mapped_column(String(120))
+    hash_contrasena: Mapped[str] = mapped_column(String(255))
+    intentos_fallidos: Mapped[int] = mapped_column(Integer, default=0)
+    bloqueada_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revocada: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Incidente(Base):
+    """Incidente de seguridad abierto por un detector. Fuente del SOC (fase 4)."""
+    __tablename__ = "incidentes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    abierto: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora, index=True)
+    actualizado: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    escenario: Mapped[str] = mapped_column(String(40), index=True)
+    titulo: Mapped[str] = mapped_column(String(200))
+    severidad: Mapped[Severidad] = mapped_column(Enum(Severidad, name="severidad_lab"))
+    estado: Mapped[str] = mapped_column(String(14), default="DETECTADO")   # DETECTADO | CONTENIDO | RESUELTO
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
+    detalle: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class Exfiltracion(Base):
+    """Transferencia simulada de un conjunto del sandbox. No se envía ningún byte:
+    el progreso se calcula a partir del tiempo y de una tasa supuesta."""
+    __tablename__ = "exfiltraciones"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    actor_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
+    conjunto_id: Mapped[int] = mapped_column(ForeignKey("conjuntos_cientificos.id"))
+    incidente_id: Mapped[int | None] = mapped_column(ForeignKey("incidentes.id"), nullable=True)
+    bytes_total: Mapped[int] = mapped_column(Integer)
+    tasa_bps: Mapped[int] = mapped_column(Integer)
+    inicio: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    estado: Mapped[str] = mapped_column(String(14), default="EN_CURSO")     # EN_CURSO | COMPLETADA | BLOQUEADA
+    detectada: Mapped[bool] = mapped_column(Boolean, default=False)

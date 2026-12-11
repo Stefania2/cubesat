@@ -9,9 +9,15 @@ import contextlib
 from collections import deque
 from datetime import datetime, timedelta
 
+import copy
+import random
+from collections.abc import Callable
+
 from ..db import SesionDB
+from ..incidentes import abrir as abrir_incidente
 from ..models import AlertaOperacional, ComandoSimulado, Entorno, MuestraTelemetria, Severidad, ahora
 from ..seguridad import registrar_evento
+from .detectores import detectar
 from .motor import Motor
 from .parametros import UMBRALES
 
@@ -36,6 +42,13 @@ class Simulacion:
         self.alertas_activas: dict[str, dict] = {}         # clave «subsistema/variable»
         self.pasos = 0
         self._tarea: asyncio.Task | None = None
+        # Solo en el sandbox: lo que el Red Team inyecta.
+        self.manipulaciones: dict[tuple[str, str], dict] = {}      # (grupo, campo) → {valor, actor_id}
+        self.interferencia = {"nivel_db": 0.0, "modo": "continuo", "actor_id": None}
+        self.anomalias: dict[str, dict] = {}                       # anomalías activas de los detectores
+        self.ganchos: list[Callable] = []                          # tareas extra por paso (exfiltración, integridad)
+        self.publicado: dict | None = None
+        self._rnd = random.Random(7)
 
     # ── Ciclo ────────────────────────────────────────────────────────────
     def iniciar(self) -> None:
@@ -61,11 +74,19 @@ class Simulacion:
                 print(f"[cyberlab] error en la simulación {self.entorno.value}: {exc!r}")
 
     def avanzar(self, dt_sim: float) -> dict:
-        """Un paso: motor → comandos → alertas → historial → difusión. Síncrono y probable."""
-        estado = self.motor.paso(dt_sim)
+        """Un paso: motor → manipulación → detectores → comandos → alertas → historial → difusión."""
+        i = self.interferencia
+        activa = i["nivel_db"] > 0 and (i["modo"] == "continuo" or self._rnd.random() < 0.5)
+        self.motor.e.interferencia_db = i["nivel_db"] if activa else 0.0
+        anterior = self.publicado
+        estado = self._publicar(self.motor.paso(dt_sim))
+        self.publicado = estado
         self.pasos += 1
         with SesionDB() as db:
             self._volcar_comandos(db)
+            self._detectar(db, anterior, estado, dt_sim)
+            for g in self.ganchos:
+                g(db, self)
             nuevas = self._evaluar_alertas(db, estado)
             if self.pasos % GUARDAR_CADA == 0:
                 db.add(MuestraTelemetria(t_sim=datetime.fromisoformat(estado["t_sim"]), entorno=self.entorno,
@@ -88,8 +109,44 @@ class Simulacion:
         return mensaje
 
     def mensaje(self, estado: dict | None = None) -> dict:
-        return {**(estado or self.motor.ultimo), "entorno": self.entorno.value, "factor": self.factor,
-                "pausada": self.pausada, "alertas_activas": list(self.alertas_activas.values())}
+        base = estado or self.publicado or self._publicar(self.motor.ultimo)
+        m = {**base, "entorno": self.entorno.value, "factor": self.factor,
+             "pausada": self.pausada, "alertas_activas": list(self.alertas_activas.values())}
+        if self.entorno == Entorno.SANDBOX_RED:
+            m["interferencia"] = {k: v for k, v in self.interferencia.items() if k != "actor_id"}
+            m["anomalias"] = [{"clave": k, "titulo": a["titulo"], "severidad": a["severidad"].value} for k, a in self.anomalias.items()]
+        return m
+
+    # ── Manipulación (solo sandbox) ──────────────────────────────────────
+    def _publicar(self, real: dict) -> dict:
+        """Aplica las manipulaciones sobre una copia; el motor sigue con los valores reales."""
+        if not self.manipulaciones:
+            return real
+        pub = copy.deepcopy(real)
+        diff = []
+        for (g, c), m in self.manipulaciones.items():
+            diff.append({"grupo": g, "campo": c, "original": real[g][c], "manipulado": m["valor"]})
+            pub[g][c] = m["valor"]
+        pub["manipulacion"] = diff
+        return pub
+
+    # ── Detectores ───────────────────────────────────────────────────────
+    def _detectar(self, db, anterior: dict | None, estado: dict, dt: float) -> None:
+        presentes = detectar(anterior, estado, self.motor, dt)
+        for clave, a in presentes.items():
+            if clave not in self.anomalias:
+                actor = (self.interferencia["actor_id"] if a["escenario"] == "interferencia"
+                         else next((m["actor_id"] for m in self.manipulaciones.values()), None))
+                abrir_incidente(db, a["escenario"], a["titulo"], a["severidad"], actor,
+                                {"detector": clave}, entorno=self.entorno)
+        # Una anomalía puntual (un salto) se recuerda unos pasos para que se vea en el panel.
+        for clave in list(self.anomalias):
+            if clave not in presentes:
+                self.anomalias[clave]["ttl"] -= 1
+                if self.anomalias[clave]["ttl"] <= 0:
+                    del self.anomalias[clave]
+        for clave, a in presentes.items():
+            self.anomalias[clave] = {**a, "ttl": 10}
 
     # ── Comandos ─────────────────────────────────────────────────────────
     def _volcar_comandos(self, db) -> None:

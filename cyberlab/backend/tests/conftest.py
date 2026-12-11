@@ -6,6 +6,8 @@ from pathlib import Path
 os.environ["LAB_DATABASE_URL"] = "sqlite://"
 os.environ["LAB_SEMBRAR_DEMO"] = "false"
 os.environ["LAB_SIMULACION_ACTIVA"] = "false"
+import tempfile
+os.environ["LAB_ARCHIVO_CLAVE_INTEGRIDAD"] = str(Path(tempfile.mkdtemp()) / "clave")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
@@ -33,6 +35,8 @@ def db():
 
 @pytest.fixture()
 def cliente(db):
+    from app import sandbox
+    sandbox.INCURSIONES.clear()
     with TestClient(app) as c:
         yield c
 

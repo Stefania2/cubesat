@@ -3,7 +3,7 @@ import { api, ErrorApi, fecha } from '../lib/api'
 import type { ComandoHist } from '../lib/api'
 import { useSesion } from '../lib/sesion'
 import { useTelemetria } from '../lib/telemetria'
-import type { Alerta, Muestra } from '../lib/telemetria'
+import type { Alerta, Entorno, Muestra } from '../lib/telemetria'
 import { HEX, Indicador } from '../components/Indicador'
 import type { Tono } from '../components/Indicador'
 import { MapaOrbital } from '../components/MapaOrbital'
@@ -172,8 +172,8 @@ function ConsolaEventos({ m, eventos }: { m: Muestra; eventos: Alerta[] }) {
   )
 }
 
-function ControlSimulacion({ m }: { m: Muestra }) {
-  const cambiar = (d: { factor?: number; pausada?: boolean }) => api.controlSim(d).catch(() => {})
+function ControlSimulacion({ m, entorno }: { m: Muestra; entorno: Entorno }) {
+  const cambiar = (d: { factor?: number; pausada?: boolean }) => api.controlSim(d, entorno).catch(() => {})
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="etiqueta mr-1">Velocidad</span>
@@ -187,8 +187,11 @@ function ControlSimulacion({ m }: { m: Muestra }) {
 }
 
 export function MissionControl() {
-  const { actual: m, traza, conexion, eventos } = useTelemetria()
   const { yo } = useSesion()
+  const admin = yo?.usuario.rol === 'ADMINISTRATOR'
+  const [entorno, setEntorno] = useState<Entorno>('OPERACIONES')
+  const { actual: m, traza, conexion, eventos } = useTelemetria(entorno)
+  const sandbox = entorno === 'SANDBOX_RED'
 
   return (
     <>
@@ -197,8 +200,26 @@ export function MissionControl() {
           <p className="etiqueta mb-1.5">MCC · Mission Control</p>
           <h1 className="text-2xl font-bold tracking-tight">Centro de control · STRaND-1 virtual</h1>
         </div>
-        {m && yo?.usuario.rol === 'ADMINISTRATOR' && <ControlSimulacion m={m} />}
+        <div className="flex flex-wrap items-center gap-3">
+          {admin && (
+            <div className="flex rounded-md border border-borde p-0.5" role="group" aria-label="Entorno">
+              {(['OPERACIONES', 'SANDBOX_RED'] as Entorno[]).map((e) => (
+                <button key={e} onClick={() => setEntorno(e)} aria-pressed={entorno === e}
+                        className={`rounded px-2.5 py-1 font-mono text-[11px] ${entorno === e ? (e === 'SANDBOX_RED' ? 'bg-critico/15 text-critico' : 'bg-com/15 text-com') : 'text-tenue'}`}>
+                  {e === 'OPERACIONES' ? 'Operaciones' : 'Sandbox Red Team'}
+                </button>
+              ))}
+            </div>
+          )}
+          {m && admin && <ControlSimulacion m={m} entorno={entorno} />}
+        </div>
       </div>
+      {sandbox && (
+        <div className="mb-4 rounded-md border border-critico/40 bg-critico/5 p-3 text-xs text-critico">
+          Estás viendo la copia aislada que usa el Red Team: lo que ves aquí puede estar manipulado o interferido a propósito.
+          {!!m?.manipulacion?.length && <> Campos manipulados ahora: <b>{m.manipulacion.map((d) => `${d.grupo}.${d.campo}`).join(', ')}</b>.</>}
+        </div>
+      )}
       <BarraEstado m={m} conexion={conexion} />
 
       {!m ? (
@@ -264,7 +285,7 @@ export function MissionControl() {
             </section>
             <div className="grid content-start gap-4">
               <ConsolaEventos m={m} eventos={eventos} />
-              <ConsolaComandos m={m} />
+              {!sandbox && <ConsolaComandos m={m} />}
             </div>
           </div>
         </>

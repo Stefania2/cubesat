@@ -23,22 +23,32 @@ operacion = requiere_rol(*AZUL)
 solo_admin = requiere_rol(Rol.ADMINISTRATOR)
 
 
-def _sim():
-    return gestor[Entorno.OPERACIONES]
+ACCESO = {Entorno.OPERACIONES: AZUL, Entorno.SANDBOX_RED: (Rol.ADMINISTRATOR, Rol.RED_TEAM)}
+
+
+def _sim(entorno: Entorno = Entorno.OPERACIONES):
+    return gestor[entorno]
+
+
+def lectura(entorno: Entorno = Entorno.OPERACIONES, u: Usuario = Depends(requiere_rol(*Rol))) -> Entorno:
+    """Operación para OPERACIONES; Red Team y admin para el SANDBOX. El resto, 403."""
+    if u.rol not in ACCESO[entorno]:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Tu perfil no tiene acceso a la telemetría de ese entorno.")
+    return entorno
 
 
 @router.get("/api/sim/estado")
-def estado(_: Usuario = Depends(operacion)):
-    s = _sim()
+def estado(entorno: Entorno = Depends(lectura)):
+    s = _sim(entorno)
     return {**s.mensaje(), "traza": s.motor.traza()}
 
 
 @router.get("/api/sim/historial")
-def historial(minutos: int = Query(15, ge=1, le=720), _: Usuario = Depends(operacion),
+def historial(minutos: int = Query(15, ge=1, le=720), entorno: Entorno = Depends(lectura),
               db: Session = Depends(obtener_db)):
     """Muestras guardadas (una cada 5 s reales) de los últimos `minutos` reales."""
     filas = (db.query(MuestraTelemetria)
-             .filter(MuestraTelemetria.entorno == Entorno.OPERACIONES,
+             .filter(MuestraTelemetria.entorno == entorno,
                      MuestraTelemetria.ts >= ahora() - timedelta(minutes=minutos))
              .order_by(MuestraTelemetria.ts, MuestraTelemetria.id).all())
     return [{k: f.datos[k] for k in ("t_sim", "orbita", "enlace", "eps", "obc", "adcs", "termico") if k in f.datos}
@@ -46,9 +56,9 @@ def historial(minutos: int = Query(15, ge=1, le=720), _: Usuario = Depends(opera
 
 
 @router.get("/api/sim/alertas")
-def alertas(solo_activas: bool = False, limite: int = Query(100, ge=1, le=500), _: Usuario = Depends(operacion),
+def alertas(solo_activas: bool = False, limite: int = Query(100, ge=1, le=500), entorno: Entorno = Depends(lectura),
             db: Session = Depends(obtener_db)):
-    q = db.query(AlertaOperacional).filter_by(entorno=Entorno.OPERACIONES)
+    q = db.query(AlertaOperacional).filter_by(entorno=entorno)
     if solo_activas:
         q = q.filter_by(activa=True)
     return [{"id": a.id, "ts": a.ts, "t_sim": a.t_sim, "subsistema": a.subsistema, "variable": a.variable,
@@ -107,8 +117,9 @@ class Control(BaseModel):
 
 
 @router.post("/api/sim/control")
-def control(p: Control, u: Usuario = Depends(solo_admin), db: Session = Depends(obtener_db)):
-    s = _sim()
+def control(p: Control, entorno: Entorno = Entorno.OPERACIONES, u: Usuario = Depends(solo_admin),
+            db: Session = Depends(obtener_db)):
+    s = _sim(entorno)
     cambios = []
     if p.factor is not None and p.factor != s.factor:
         cambios.append(f"velocidad ×{s.factor:g} → ×{p.factor:g}")
@@ -124,7 +135,7 @@ def control(p: Control, u: Usuario = Depends(solo_admin), db: Session = Depends(
 
 
 @router.websocket("/ws/telemetria")
-async def ws_telemetria(ws: WebSocket):
+async def ws_telemetria(ws: WebSocket, entorno: Entorno = Entorno.OPERACIONES):
     # Origen: evita que una página de otro sitio abra el socket con la cookie del usuario.
     origen = ws.headers.get("origin")
     if origen and origen not in ajustes.cors_origenes:
@@ -132,12 +143,12 @@ async def ws_telemetria(ws: WebSocket):
         return
     with SesionDB() as db:
         s = sesion_valida(db, ws.cookies.get(ajustes.cookie_nombre))
-        permitido = s is not None and s.usuario.rol in AZUL
+        permitido = s is not None and s.usuario.rol in ACCESO[entorno]
     if not permitido:
         await ws.close(code=4401)
         return
     await ws.accept()
-    sim = _sim()
+    sim = _sim(entorno)
     cola: asyncio.Queue = asyncio.Queue(maxsize=30)
     sim.suscriptores.add(cola)
     try:
