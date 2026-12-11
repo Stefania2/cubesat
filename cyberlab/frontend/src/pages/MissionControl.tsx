@@ -201,22 +201,20 @@ export function MissionControl() {
           <h1 className="text-2xl font-bold tracking-tight">Centro de control · STRaND-1 virtual</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {admin && (
-            <div className="flex rounded-md border border-borde p-0.5" role="group" aria-label="Entorno">
-              {(['OPERACIONES', 'SANDBOX_RED'] as Entorno[]).map((e) => (
-                <button key={e} onClick={() => setEntorno(e)} aria-pressed={entorno === e}
-                        className={`rounded px-2.5 py-1 font-mono text-[11px] ${entorno === e ? (e === 'SANDBOX_RED' ? 'bg-critico/15 text-critico' : 'bg-com/15 text-com') : 'text-tenue'}`}>
-                  {e === 'OPERACIONES' ? 'Operaciones' : 'Sandbox Red Team'}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="flex rounded-md border border-borde p-0.5" role="group" aria-label="Entorno">
+            {(['OPERACIONES', 'SANDBOX_RED'] as Entorno[]).map((e) => (
+              <button key={e} onClick={() => setEntorno(e)} aria-pressed={entorno === e}
+                      className={`rounded px-2.5 py-1 font-mono text-[11px] ${entorno === e ? (e === 'SANDBOX_RED' ? 'bg-critico/15 text-critico' : 'bg-com/15 text-com') : 'text-tenue'}`}>
+                {e === 'OPERACIONES' ? 'Operaciones' : 'Sandbox Red Team'}
+              </button>
+            ))}
+          </div>
           {m && admin && <ControlSimulacion m={m} entorno={entorno} />}
         </div>
       </div>
       {sandbox && (
         <div className="mb-4 rounded-md border border-critico/40 bg-critico/5 p-3 text-xs text-critico">
-          Estás viendo la copia aislada que usa el Red Team: lo que ves aquí puede estar manipulado o interferido a propósito.
+          Estás viendo la copia aislada que usa el Red Team (solo lectura): lo que ves aquí puede estar manipulado o interferido a propósito. Responde desde el SOC.
           {!!m?.manipulacion?.length && <> Campos manipulados ahora: <b>{m.manipulacion.map((d) => `${d.grupo}.${d.campo}`).join(', ')}</b>.</>}
         </div>
       )}

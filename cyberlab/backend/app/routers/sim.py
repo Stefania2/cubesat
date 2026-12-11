@@ -1,5 +1,6 @@
-"""Satélite virtual: estado, historial, alertas, comandos y WebSocket de telemetría.
-Operador y administrador; el control del motor (velocidad, pausa) solo el administrador."""
+"""Satélite virtual: estado, historial, alertas, comandos, configuración y WebSocket de telemetría.
+Operador y administrador; el control del motor (velocidad, pausa) y la configuración, solo el administrador.
+El operador también puede observar el sandbox (solo lectura) para ver lo que el Red Team le hace."""
 import asyncio
 import contextlib
 from datetime import timedelta
@@ -13,8 +14,9 @@ from ..db import SesionDB, obtener_db
 from ..deps import requiere_rol
 from ..models import AlertaOperacional, ComandoSimulado, Entorno, MuestraTelemetria, Rol, Severidad, Usuario, ahora
 from ..seguridad import registrar_evento, sesion_valida
+from ..simulacion import configuracion
 from ..simulacion.motor import COMANDOS
-from ..simulacion.parametros import ESTACIONES, UMBRALES, tabla
+from ..simulacion.parametros import ESTACIONES, tabla
 from ..simulacion.servicio import gestor
 
 router = APIRouter(tags=["satélite virtual"])
@@ -23,7 +25,7 @@ operacion = requiere_rol(*AZUL)
 solo_admin = requiere_rol(Rol.ADMINISTRATOR)
 
 
-ACCESO = {Entorno.OPERACIONES: AZUL, Entorno.SANDBOX_RED: (Rol.ADMINISTRATOR, Rol.RED_TEAM)}
+ACCESO = {Entorno.OPERACIONES: AZUL, Entorno.SANDBOX_RED: (Rol.ADMINISTRATOR, Rol.SATELLITE_OPERATOR, Rol.RED_TEAM)}
 
 
 def _sim(entorno: Entorno = Entorno.OPERACIONES):
@@ -31,8 +33,8 @@ def _sim(entorno: Entorno = Entorno.OPERACIONES):
 
 
 def lectura(entorno: Entorno = Entorno.OPERACIONES, u: Usuario = Depends(requiere_rol(*Rol))) -> Entorno:
-    """Operación para OPERACIONES; Red Team y admin para el SANDBOX. El resto, 403."""
-    if u.rol not in ACCESO[entorno]:
+    """OPERACIONES: operador y admin. SANDBOX: también el Red Team. El resto, 403."""
+    if u.rol not in ACCESO.get(entorno, ()):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Tu perfil no tiene acceso a la telemetría de ese entorno.")
     return entorno
 
@@ -69,9 +71,15 @@ def alertas(solo_activas: bool = False, limite: int = Query(100, ge=1, le=500), 
 
 @router.get("/api/sim/parametros")
 def parametros(_: Usuario = Depends(operacion)):
-    return {"parametros": tabla(), "estaciones": ESTACIONES,
-            "umbrales": [{"subsistema": s, "variable": v, "comparacion": op, "aviso": a, "critico": c, "unidad": u,
-                          "procedencia": "supuesto"} for s, v, _, op, a, c, u in UMBRALES]}
+    """Valores vigentes del satélite de operaciones; lo que cambió el administrador sale como «configurado»."""
+    s = _sim()
+    filas = [{**x, "valor": s.motor.config[x["clave"]], "procedencia": configuracion.CONFIGURADO,
+              "fuente": f"Configurado por el administrador (base: {x['valor']} {x['unidad']}, {x['procedencia']})".replace(" ,", ",")}
+             if x["clave"] in s.motor.config else x for x in tabla()]
+    return {"parametros": filas, "estaciones": ESTACIONES,
+            "umbrales": [{"subsistema": sub, "variable": v, "comparacion": op, "aviso": a, "critico": c, "unidad": u,
+                          "procedencia": configuracion.CONFIGURADO if f"{sub}/{v}" in s.umbrales else "supuesto"}
+                         for sub, v, _, op, a, c, u in configuracion.umbrales_vigentes(s)]}
 
 
 class PeticionComando(BaseModel):
@@ -134,6 +142,44 @@ def control(p: Control, entorno: Entorno = Entorno.OPERACIONES, u: Usuario = Dep
     return {"factor": s.factor, "pausada": s.pausada}
 
 
+class Umbral(BaseModel):
+    aviso: float
+    critico: float
+
+
+class Configuracion(BaseModel):
+    parametros: dict[str, float] = Field(default_factory=dict)
+    umbrales: dict[str, Umbral] = Field(default_factory=dict)
+    restaurar: bool = False
+
+
+@router.get("/api/sim/configuracion")
+def ver_configuracion(entorno: Entorno = Depends(lectura)):
+    return configuracion.estado(_sim(entorno))
+
+
+@router.post("/api/sim/configuracion")
+def configurar(p: Configuracion, entorno: Entorno = Entorno.OPERACIONES, u: Usuario = Depends(solo_admin),
+               db: Session = Depends(obtener_db)):
+    if entorno not in ACCESO:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Entorno sin satélite.")
+    s = _sim(entorno)
+    if p.restaurar:
+        n = configuracion.restaurar(s)
+        cambios = [f"restaurados {n} valores base"] if n else []
+    else:
+        try:
+            cambios = configuracion.aplicar(s, p.parametros, {k: (x.aviso, x.critico) for k, x in p.umbrales.items()})
+        except ValueError as e:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
+    if cambios:
+        registrar_evento(db, Severidad.MEDIUM, "configuracion",
+                         f"{u.username} configuró el satélite de {entorno.value}: {'; '.join(cambios)}",
+                         actor=u, entorno=entorno, datos={"cambios": cambios})
+        db.commit()
+    return {**configuracion.estado(s), "cambios": cambios}
+
+
 @router.websocket("/ws/telemetria")
 async def ws_telemetria(ws: WebSocket, entorno: Entorno = Entorno.OPERACIONES):
     # Origen: evita que una página de otro sitio abra el socket con la cookie del usuario.
@@ -143,7 +189,7 @@ async def ws_telemetria(ws: WebSocket, entorno: Entorno = Entorno.OPERACIONES):
         return
     with SesionDB() as db:
         s = sesion_valida(db, ws.cookies.get(ajustes.cookie_nombre))
-        permitido = s is not None and s.usuario.rol in ACCESO[entorno]
+        permitido = s is not None and s.usuario.rol in ACCESO.get(entorno, ())
     if not permitido:
         await ws.close(code=4401)
         return

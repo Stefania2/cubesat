@@ -122,5 +122,8 @@ def test_telemetria_del_sandbox_por_entorno(cliente):
     entrar(cliente, "redteam")
     assert cliente.get("/api/sim/estado?entorno=SANDBOX_RED").json()["entorno"] == "SANDBOX_RED"
     assert cliente.get("/api/sim/estado").status_code == 403
+    # El operador (Blue Team) observa el sandbox, pero no puede actuar en el Red Team.
     entrar(cliente, "operador")
-    assert cliente.get("/api/sim/estado?entorno=SANDBOX_RED").status_code == 403
+    assert cliente.get("/api/sim/estado?entorno=SANDBOX_RED").json()["entorno"] == "SANDBOX_RED"
+    assert cliente.get("/api/red/estado").status_code == 403
+    assert cliente.get("/api/sim/estado?entorno=SISTEMA").status_code == 403

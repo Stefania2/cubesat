@@ -1,8 +1,8 @@
 """Servicio en tiempo real: hace avanzar el motor, detecta alertas, guarda el
 historial y reparte cada muestra a los clientes WebSocket suscritos.
 
-Un motor por entorno. En la fase 2 solo corre OPERACIONES; la fase 3 añadirá
-la copia aislada SANDBOX_RED para los escenarios del Red Team.
+Un motor por entorno: OPERACIONES y la copia aislada SANDBOX_RED que usa el
+Red Team.
 """
 import asyncio
 import contextlib
@@ -19,7 +19,7 @@ from ..models import AlertaOperacional, ComandoSimulado, Entorno, MuestraTelemet
 from ..seguridad import registrar_evento
 from .detectores import detectar
 from .motor import Motor
-from .parametros import UMBRALES
+from .configuracion import umbrales_vigentes
 
 INTERVALO_S = 1.0          # un paso por segundo real
 GUARDAR_CADA = 5           # una muestra en la base cada 5 pasos
@@ -40,6 +40,7 @@ class Simulacion:
         self.buffer: deque[dict] = deque(maxlen=900)      # últimos 15 min reales, para rellenar gráficas
         self.suscriptores: set[asyncio.Queue] = set()
         self.alertas_activas: dict[str, dict] = {}         # clave «subsistema/variable»
+        self.umbrales: dict[str, tuple[float, float]] = {}  # umbrales cambiados por el administrador
         self.pasos = 0
         self._tarea: asyncio.Task | None = None
         # Solo en el sandbox: lo que el Red Team inyecta.
@@ -161,7 +162,7 @@ class Simulacion:
     def _evaluar_alertas(self, db, estado: dict) -> list[dict]:
         nuevas = []
         t_sim = datetime.fromisoformat(estado["t_sim"])
-        for sub, var, ruta, op, aviso, critico, unidad in UMBRALES:
+        for sub, var, ruta, op, aviso, critico, unidad in umbrales_vigentes(self):
             x = _valor(estado, ruta)
             clave = f"{sub}/{var}"
             if x is None:

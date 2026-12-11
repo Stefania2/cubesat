@@ -215,7 +215,8 @@ def responder(db: Session, analista: Usuario, accion: str, sim, incidente: Incid
         sim.manipulaciones.clear()
         sim.interferencia = {"nivel_db": 0.0, "modo": "continuo", "actor_id": None}
         sim.anomalias.clear()
-        sim.motor = Motor(semilla=1302)
+        sim.motor = Motor(semilla=1302)        # también vuelve a la configuración base
+        sim.umbrales.clear()
         sim.publicado = None
         sim.buffer.clear()
         r["satelite"] = "estado inicial restaurado"

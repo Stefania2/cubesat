@@ -81,6 +81,10 @@ export const api = {
     pedir<{ id: number; estado: string; nota: string }>('/api/sim/comandos', { method: 'POST', body: json({ comando }) }),
   controlSim: (d: { factor?: number; pausada?: boolean }, entorno = 'OPERACIONES') =>
     pedir<{ factor: number; pausada: boolean }>(`/api/sim/control?entorno=${entorno}`, { method: 'POST', body: json(d) }),
+  configuracion: (entorno = 'OPERACIONES') => pedir<ConfigSatelite>(`/api/sim/configuracion?entorno=${entorno}`),
+  configurar: (d: { parametros?: Record<string, number>; umbrales?: Record<string, { aviso: number; critico: number }>; restaurar?: boolean },
+    entorno = 'OPERACIONES') =>
+    pedir<ConfigSatelite & { cambios: string[] }>(`/api/sim/configuracion?entorno=${entorno}`, { method: 'POST', body: json(d) }),
 
   conjuntos: () => pedir<Ficha[]>('/api/ciencia/conjuntos'),
   capa: (codigo: string) => pedir<GeoJSON.FeatureCollection>(`/api/ciencia/conjuntos/${codigo}/capa`),
@@ -177,8 +181,16 @@ export interface ComandoHist {
   id: number; ts: string; comando: string; estado: 'EN_COLA' | 'EJECUTADO' | 'RECHAZADO'
   resultado: string | null; ejecutado: string | null; autor: string | null
 }
+export type Procedencia = 'documentado' | 'deducido' | 'supuesto' | 'configurado'
+export interface ConfigSatelite {
+  entorno: string
+  parametros: { clave: string; descripcion: string; unidad: string; base: number; procedencia_base: Procedencia; valor: number
+    procedencia: Procedencia; min: number; max: number }[]
+  umbrales: { clave: string; subsistema: string; variable: string; comparacion: '<' | '>'; unidad: string
+    aviso_base: number; critico_base: number; aviso: number; critico: number; configurado: boolean }[]
+}
 export interface Parametros {
-  parametros: { clave: string; valor: number | string; unidad: string; procedencia: 'documentado' | 'deducido' | 'supuesto'; fuente: string; descripcion: string }[]
+  parametros: { clave: string; valor: number | string; unidad: string; procedencia: Procedencia; fuente: string; descripcion: string }[]
   estaciones: { id: string; nombre: string; lat: number; lon: number }[]
   umbrales: { subsistema: string; variable: string; comparacion: string; aviso: number; critico: number; unidad: string }[]
 }

@@ -67,8 +67,10 @@ cyberlab/
 | Módulo | Admin | Operador | Red Team | Fase |
 | --- | :-: | :-: | :-: | :-: |
 | Administración (usuarios, sesiones, accesos, registro) | ✓ | | | 1 |
+| Administración · Satélite virtual (parámetros y umbrales) | ✓ | | | 5 |
 | Mi cuenta (sesión e historial propio) | ✓ | ✓ | ✓ | 1 |
 | Mission Control · Telemetry | ✓ | ✓ | | 2 |
+| Mission Control · vista del sandbox (solo lectura) | ✓ | ✓ | | 5 |
 | Scientific Data Center (City Mapping · Guildford) | ✓ | ✓ | | 3 |
 | Cybersecurity Lab (6 escenarios, sandbox aislado) | ✓ | | ✓ | 3 |
 | Security Operations Center (Blue Team) | ✓ | ✓ | | 4 |
@@ -79,6 +81,7 @@ cyberlab/
 2. **Motor de simulación, Mission Control y Telemetry** — hecho (ver abajo).
 3. **Scientific Data Center y Cybersecurity Lab** — hecho (ver abajo).
 4. **SOC y Blue Team** — hecho (ver abajo).
+5. **Configuración del satélite, vista del sandbox para el Blue Team y cierre** — hecho (ver abajo).
 
 ## Fase 2: motor de simulación
 
@@ -182,14 +185,41 @@ abren los detectores de la fase 3.
 - **Consola de eventos** con filtros, **informes** Markdown por incidente y
   general, y **notificaciones** emergentes de eventos HIGH/CRITICAL.
 
+## Fase 5: configuración del satélite virtual y cierre
+
+- **Configuración** (`backend/app/simulacion/configuracion.py`, pestaña *Satélite virtual* en
+  Administración): el administrador cambia parámetros de ingeniería del modelo
+  (potencia de TX, ganancia de la estación, pérdidas, elevación mínima, batería,
+  generación solar, consumos, carga de entrada en modo seguro) y los umbrales de
+  alerta, por separado en el satélite de operaciones y en el del sandbox. Cada valor
+  tiene un rango; una petición con un valor fuera de rango no aplica ninguno.
+  Frecuencia, tasa de bits y órbita son datos de la misión y no se configuran.
+  Los cambios actúan en el motor al instante, se auditan como `configuracion`
+  (el SOC los cuenta como cambios de configuración) y el valor pasa a rotularse
+  **configurado**, también en la tabla de procedencia de Telemetry. Restaurar el
+  satélite (SOC) o el sandbox vuelve a los valores base.
+  API: `GET /api/sim/configuracion?entorno=…` (operador y admin; el sandbox también
+  Red Team) y `POST /api/sim/configuracion?entorno=…` (solo admin; `parametros`,
+  `umbrales` o `restaurar`).
+- **Vista del sandbox para el Blue Team**: el operador puede elegir el entorno en
+  Mission Control y ver, en solo lectura, la telemetría manipulada o interferida
+  del sandbox. Sigue sin acceso al Cybersecurity Lab; responde desde el SOC.
+- **Frontend**: cada página se carga de forma diferida (`React.lazy`); el fragmento
+  inicial baja a ~255 kB y three.js, Leaflet y Recharts solo se descargan con su página.
+- **Prueba de extremo a extremo** (`tests/test_flujo_completo.py`): los seis
+  escenarios, el operador viendo las consecuencias, un incidente por escenario,
+  respuesta y cierre del Blue Team, informe, y vuelta del satélite y los datos al
+  estado original sin que operaciones se entere (criterios de validación 6–10).
+
 ## Procedencia de los valores
 
-El laboratorio distinguirá siempre tres orígenes, y la interfaz los rotulará:
+El laboratorio distingue siempre el origen de cada valor, y la interfaz lo rotula:
 
 - **Documentado** — parámetros publicados de STRaND-1 (p. ej. 437,568 MHz,
   9600 bit/s FSK, CubeSat 3U), con su fuente.
 - **Supuesto de ingeniería** — valores razonables sin fuente específica.
 - **Simulado** — generado por el motor del laboratorio.
+- **Configurado** — cambiado por el administrador (fase 5); deja de ser un dato de la misión.
 
 Ningún valor simulado se presentará como telemetría histórica real de STRaND-1;
 la telemetría real vive en la plataforma `telemetria_strand1/`.

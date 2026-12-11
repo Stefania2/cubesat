@@ -157,7 +157,7 @@ function Vista({ sub, m, serie }: { sub: Sub; m: Muestra; serie: Punto[] }) {
   )
 }
 
-const TONO_PROC = { documentado: 'text-ok border-ok/40', deducido: 'text-com border-com/40', supuesto: 'text-aviso border-aviso/40' }
+const TONO_PROC = { documentado: 'text-ok border-ok/40', deducido: 'text-com border-com/40', supuesto: 'text-aviso border-aviso/40', configurado: 'text-violeta border-violeta/40' }
 
 function Procedencia() {
   const [p, setP] = useState<Parametros | null>(null)
@@ -168,7 +168,8 @@ function Procedencia() {
       <summary className="cursor-pointer text-sm font-semibold">Parámetros del modelo y su procedencia</summary>
       <p className="mt-2 text-xs text-tenue">
         <b className="text-ok">Documentado</b>: lo publica una fuente de la misión. <b className="text-com">Deducido</b>: calculado del TLE
-        versionado. <b className="text-aviso">Supuesto</b>: valor de ingeniería sin fuente de STRaND-1. Todo lo demás lo genera el motor: es simulado.
+        versionado. <b className="text-aviso">Supuesto</b>: valor de ingeniería sin fuente de STRaND-1. <b className="text-violeta">Configurado</b>: cambiado por el
+        administrador del laboratorio; ya no es un dato de la misión. Todo lo demás lo genera el motor: es simulado.
       </p>
       <div className="mt-3 overflow-x-auto">
         <table className="tabla">

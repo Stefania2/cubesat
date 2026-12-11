@@ -97,7 +97,12 @@ class Motor:
         self.cola: list[dict] = []          # comandos pendientes hasta el próximo contacto
         self.registro: list[dict] = []      # comandos ejecutados (lo vacía el servicio)
         self.ultimo: dict = {}
+        self.config: dict[str, float] = {}  # valores cambiados por el administrador (configuracion.py)
         self._calcular()
+
+    def p(self, clave: str) -> float:
+        """Parámetro vigente: el configurado en este satélite o, si no, el valor base."""
+        return self.config.get(clave, v(clave))
 
     # ── Geometría ────────────────────────────────────────────────────────
     def posicion_eci(self, u: float | None = None, raan: float | None = None) -> tuple[float, float, float]:
@@ -138,14 +143,14 @@ class Motor:
 
     # ── Enlace ───────────────────────────────────────────────────────────
     def presupuesto(self, distancia_km: float, con_interferencia: bool = True) -> dict:
-        f = v("frecuencia_mhz") * 1e6
+        f = self.p("frecuencia_mhz") * 1e6
         fspl = 20 * math.log10(4 * math.pi * distancia_km * 1e3 * f / (C * 1e3))
-        pr_dbm = v("p_tx_dbm") + v("g_tx_dbi") + v("g_rx_dbi") - v("perdidas_fijas_db") - fspl
-        n0_dbm_hz = K_DB + 10 * math.log10(v("t_sys_k")) + 30 + (self.e.interferencia_db if con_interferencia else 0.0)
+        pr_dbm = self.p("p_tx_dbm") + self.p("g_tx_dbi") + self.p("g_rx_dbi") - self.p("perdidas_fijas_db") - fspl
+        n0_dbm_hz = K_DB + 10 * math.log10(self.p("t_sys_k")) + 30 + (self.e.interferencia_db if con_interferencia else 0.0)
         cn0 = pr_dbm - n0_dbm_hz
-        ebn0 = cn0 - 10 * math.log10(v("tasa_bit_bps")) - v("l_impl_db")
+        ebn0 = cn0 - 10 * math.log10(self.p("tasa_bit_bps")) - self.p("l_impl_db")
         ber = min(0.5, 0.5 * math.exp(-(10 ** (ebn0 / 10)) / 2))          # FSK binaria no coherente
-        per = 1 - (1 - ber) ** v("bits_por_paquete")
+        per = 1 - (1 - ber) ** self.p("bits_por_paquete")
         return {"rssi_dbm": pr_dbm, "fspl_db": fspl, "cn0_dbhz": cn0, "ebn0_db": ebn0, "ber": ber, "per": per}
 
     # ── Comandos ─────────────────────────────────────────────────────────
@@ -239,7 +244,7 @@ class Motor:
             rho = [r[k] - g[k] for k in range(3)]
             d = math.sqrt(sum(x * x for x in rho))
             elev = math.degrees(math.asin(sum(rho[k] * g[k] for k in range(3)) / (d * RE)))
-            visible = elev >= v("elev_min_deg")
+            visible = elev >= self.p("elev_min_deg")
             info = {**st, "elevacion": round(elev, 1), "distancia_km": round(d), "visible": visible}
             estaciones.append(info)
             if visible and (mejor is None or elev > mejor["elevacion"]):
@@ -250,7 +255,7 @@ class Motor:
         enlace = {"contacto": contacto, "estacion": mejor["nombre"] if mejor else None,
                   "elevacion": mejor["elevacion"] if mejor else None,
                   "distancia_km": mejor["distancia_km"] if mejor else None,
-                  "frecuencia_mhz": v("frecuencia_mhz"), "potencia_tx_dbm": v("p_tx_dbm") if e.tx_activo else None,
+                  "frecuencia_mhz": self.p("frecuencia_mhz"), "potencia_tx_dbm": self.p("p_tx_dbm") if e.tx_activo else None,
                   "tx_activo": e.tx_activo, "interferencia_db": e.interferencia_db,
                   "rssi_dbm": None, "cn0_dbhz": None, "ebn0_db": None, "ber": None, "perdida_paquetes": None}
         if mejor:
@@ -272,12 +277,12 @@ class Motor:
 
         # Energía
         orient = 0.62 + 0.38 * abs(math.cos(math.radians(e.actitud[2])))
-        p_solar = 0.0 if eclipse else v("solar_max_w") * orient * (0.97 + 0.03 * rnd.random())
+        p_solar = 0.0 if eclipse else self.p("solar_max_w") * orient * (0.97 + 0.03 * rnd.random())
         # El transmisor no está siempre encendido: ciclo de trabajo bajo con solo
         # balizas y alto durante un contacto (descarga de datos).
         ciclo_tx = (0.6 if bajada else 0.1) if e.tx_activo and e.modo != "REBOOTING" else 0.0
-        consumo = (1.6 if e.modo == "SAFE_MODE" else v("consumo_base_w")) + e.cpu * 0.012 + v("consumo_tx_w") * ciclo_tx
-        e.soc = max(0.0, min(100.0, e.soc + (p_solar - consumo) * dt / 3600 / v("bateria_wh") * 100))
+        consumo = (1.6 if e.modo == "SAFE_MODE" else self.p("consumo_base_w")) + e.cpu * 0.012 + self.p("consumo_tx_w") * ciclo_tx
+        e.soc = max(0.0, min(100.0, e.soc + (p_solar - consumo) * dt / 3600 / self.p("bateria_wh") * 100))
         voltaje = 6.0 + 2.4 * (e.soc / 100) ** 0.8
         corriente = (p_solar - consumo) / voltaje
 
@@ -291,15 +296,15 @@ class Motor:
         e.t_tx = hacia(e.t_tx, e.t_interna + (9.0 if bajada else 1.0), 300)
         t_obc = e.t_interna + 4.0 + e.cpu * 0.08
 
-        if e.soc < 15 and e.modo == "NOMINAL":
+        if e.soc < self.p("soc_modo_seguro") and e.modo == "NOMINAL":
             e.modo = "SAFE_MODE"   # protección automática de a bordo
 
         self.ultimo = {
             "t_sim": e.t.isoformat(),
-            "orbita": {"lat": round(lat, 3), "lon": round(lon, 3), "alt_km": v("altura_km"),
+            "orbita": {"lat": round(lat, 3), "lon": round(lon, 3), "alt_km": self.p("altura_km"),
                        "velocidad_kms": round(self.velocidad, 3), "eclipse": eclipse,
                        "periodo_min": round(self.periodo_s / 60, 2), "numero": e.orbita_n,
-                       "inclinacion_deg": v("inclinacion_deg")},
+                       "inclinacion_deg": self.p("inclinacion_deg")},
             "estaciones": estaciones,
             "enlace": enlace,
             "eps": {"soc": round(e.soc, 2), "voltaje": round(voltaje, 3), "corriente": round(corriente, 3),

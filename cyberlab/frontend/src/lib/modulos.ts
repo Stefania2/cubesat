@@ -45,8 +45,8 @@ export const MODULOS: Modulo[] = [
   },
   {
     ruta: '/admin', titulo: 'Administración', codigo: 'ADM', roles: ['ADMINISTRATOR'], fase: 1,
-    hijos: ['Usuarios', 'Sesiones', 'Historial de accesos', 'Registro de seguridad'],
-    descripcion: 'Cuentas y roles, sesiones activas, accesos y auditoría.',
+    hijos: ['Usuarios', 'Sesiones', 'Historial de accesos', 'Registro de seguridad', 'Satélite virtual'],
+    descripcion: 'Cuentas y roles, sesiones activas, accesos, auditoría y configuración del satélite virtual.',
   },
   {
     ruta: '/cuenta', titulo: 'Mi cuenta', codigo: 'USR', roles: TODOS, fase: 1,

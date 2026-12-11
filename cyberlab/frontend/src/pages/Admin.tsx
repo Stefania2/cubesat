@@ -4,11 +4,13 @@ import { api, ErrorApi, fecha, ROLES } from '../lib/api'
 import type { Acceso, Evento, Rol, SesionLab, Usuario } from '../lib/api'
 import { useSesion } from '../lib/sesion'
 import { InsigniaRol } from '../components/Consola'
+import { ConfigSatelite } from '../components/ConfigSatelite'
 import { Aviso, Cabecera, Estado, InsigniaSeveridad, Vacio } from '../components/ui'
 
-type Pestana = 'usuarios' | 'sesiones' | 'accesos' | 'eventos'
+type Pestana = 'usuarios' | 'sesiones' | 'accesos' | 'eventos' | 'satelite'
 const PESTANAS: [Pestana, string][] = [
   ['usuarios', 'Usuarios'], ['sesiones', 'Sesiones'], ['accesos', 'Historial de accesos'], ['eventos', 'Registro de seguridad'],
+  ['satelite', 'Satélite virtual'],
 ]
 
 const msg = (e: unknown) => (e instanceof ErrorApi ? e.message : 'Error de conexión.')
@@ -219,7 +221,7 @@ export function Admin() {
   return (
     <>
       <Cabecera codigo="ADM · fase 1" titulo="Administración del laboratorio">
-        Cuentas y perfiles, sesiones abiertas, historial de accesos y registro de seguridad.
+        Cuentas y perfiles, sesiones abiertas, historial de accesos, registro de seguridad y configuración del satélite virtual.
       </Cabecera>
       <div role="tablist" className="mb-5 flex flex-wrap gap-1 border-b border-borde">
         {PESTANAS.map(([id, t]) => (
@@ -233,6 +235,7 @@ export function Admin() {
       {p === 'sesiones' && <Sesiones />}
       {p === 'accesos' && <Accesos />}
       {p === 'eventos' && <Eventos />}
+      {p === 'satelite' && <ConfigSatelite />}
     </>
   )
 }

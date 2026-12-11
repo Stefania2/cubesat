@@ -55,6 +55,7 @@ P: dict[str, Parametro] = {
     "solar_max_w": Parametro(7.0, "W", SUPUESTO, F_DISENO, "Generación solar máxima"),
     "consumo_base_w": Parametro(2.4, "W", SUPUESTO, F_DISENO, "Consumo de la plataforma"),
     "consumo_tx_w": Parametro(2.5, "W", SUPUESTO, F_DISENO, "Consumo adicional al transmitir"),
+    "soc_modo_seguro": Parametro(15.0, "%", SUPUESTO, F_DISENO, "Carga por debajo de la cual el OBC entra solo en modo seguro"),
 }
 
 # Estaciones terrenas VIRTUALES: lugares reales, estaciones inventadas para el laboratorio.
