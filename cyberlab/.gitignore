@@ -1,0 +1,7 @@
+backend/.env
+backend/.credenciales_demo.txt
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+*.tsbuildinfo
+backend/.clave_integridad
