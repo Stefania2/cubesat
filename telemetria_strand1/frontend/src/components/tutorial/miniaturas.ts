@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import { TUTORIALES, type Tutorial } from './datos'
+import { VIDEOS, type Video } from './datos'
 
-/* Miniaturas tomadas del propio video: un <video> oculto por archivo salta a
-   cada capítulo y copia el fotograma a un canvas. No se crean archivos de
-   imagen nuevos, y si el navegador no lo permite (iOS sin interacción, ahorro
-   de datos, error de red) cada tarjeta se queda con la portada que ya existe
-   o con su marcador de miniatura pendiente. */
+/* Miniatura de los videos sin portada: un <video> oculto salta a un instante
+   representativo y copia el fotograma a un canvas. No se crean archivos de
+   imagen; si el navegador no lo permite (iOS sin interacción, ahorro de
+   datos, error de red), la tarjeta se queda con su marcador pendiente. */
 
 const ANCHO = 384
 const ALTO = 216
@@ -25,16 +24,15 @@ function evento(v: HTMLVideoElement, nombre: string) {
   })
 }
 
-/** Instante representativo del tramo: un poco después del corte, que suele
- *  caer en una transición. */
-const instante = (t: Tutorial) => t.start + Math.min(2.5, t.duration / 3)
+/** Un poco dentro del video: el primer fotograma suele ser negro. */
+const instante = (v: Video) => Math.min(4, v.duration / 4)
 
-async function capturarArchivo(videoUrl: string, entradas: Tutorial[]) {
+async function capturar(video: Video) {
   const v = document.createElement('video')
   v.muted = true
   v.playsInline = true
   v.preload = 'auto'
-  v.src = videoUrl
+  v.src = video.videoUrl
   const lienzo = document.createElement('canvas')
   lienzo.width = ANCHO
   lienzo.height = ALTO
@@ -42,47 +40,37 @@ async function capturarArchivo(videoUrl: string, entradas: Tutorial[]) {
   if (!ctx) return
   try {
     await evento(v, 'loadeddata')
-    for (const e of entradas) {
-      if (capturadas.has(e.id)) continue
-      v.currentTime = instante(e)
-      await evento(v, 'seeked')
-      ctx.drawImage(v, 0, 0, ANCHO, ALTO)
-      const blob = await new Promise<Blob | null>((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.72))
-      if (!blob) continue
-      capturadas.set(e.id, URL.createObjectURL(blob))
-      oyentes.forEach((f) => f())
-    }
+    v.currentTime = instante(video)
+    await evento(v, 'seeked')
+    ctx.drawImage(v, 0, 0, ANCHO, ALTO)
+    const blob = await new Promise<Blob | null>((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.75))
+    if (!blob) return
+    capturadas.set(video.id, URL.createObjectURL(blob))
+    oyentes.forEach((f) => f())
   } catch {
-    // Sin fotogramas: se quedan la portada o el marcador pendiente.
+    // Sin fotograma: queda el marcador pendiente.
   } finally {
     v.removeAttribute('src')
     v.load()
   }
 }
 
-function capturarTodo() {
+function capturarPendientes() {
   const conexion = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
   if (conexion?.saveData) return Promise.resolve()
   enCurso ??= (async () => {
-    const porArchivo = new Map<string, Tutorial[]>()
-    for (const t of TUTORIALES) porArchivo.set(t.videoUrl, [...(porArchivo.get(t.videoUrl) ?? []), t])
-    // Primero el archivo sin portada (el promocional), que es el que más lo necesita.
-    const orden = [...porArchivo.entries()].sort(
-      ([, a], [, b]) => Number(a[0].thumbnail !== null) - Number(b[0].thumbnail !== null),
-    )
-    for (const [url, entradas] of orden) await capturarArchivo(url, entradas)
+    for (const v of VIDEOS) if (!v.thumbnail && !capturadas.has(v.id)) await capturar(v)
   })()
   return enCurso
 }
 
-/** id del tutorial → URL de su fotograma (se va llenando). */
+/** id del video → URL de su fotograma (solo para los que no tienen portada). */
 export function useMiniaturas() {
   const [, setVersion] = useState(0)
   useEffect(() => {
     const avisar = () => setVersion((n) => n + 1)
     oyentes.add(avisar)
-    // Después de la carga de la página, para no competir con el reproductor.
-    const id = window.setTimeout(() => void capturarTodo(), 1200)
+    const id = window.setTimeout(() => void capturarPendientes(), 600)
     return () => {
       oyentes.delete(avisar)
       window.clearTimeout(id)

@@ -1,19 +1,18 @@
 import datosTutorial from '../../data/tutorial.json'
 
-/* Catálogo del centro audiovisual. Solo usa los recursos que existen en
-   public/tutorial/: no hay más archivos de video que estos dos.
+/* Catálogo del centro audiovisual: una entrada por video.
 
-   - El video tutorial es un único archivo con 18 capítulos (tutorial.json, que
-     se generó junto con el video y sus subtítulos, así que los tiempos son los
-     reales). Cada capítulo se presenta como una entrada del catálogo que apunta
-     a un tramo del mismo archivo.
-   - El video promocional es un archivo aparte, sin capítulos ni subtítulos.
-
-   Campos pendientes: el video promocional no tiene miniatura, descripción ni
-   subtítulos propios (thumbnail y description en null). La miniatura se toma
-   de un fotograma del propio video en el navegador; la descripción se muestra
-   como pendiente. Las descripciones de los capítulos salen de los subtítulos
-   (vtt.ts), no se escriben a mano. */
+   ── Cómo agregar un video tutorial ───────────────────────────────────────
+   1. Copia el .mp4 (H.264) a public/tutorial/. Si tienes portada (.jpg) o
+      subtítulos (.vtt), van a la misma carpeta.
+   2. Añade un objeto a VIDEOS, abajo, con su categoría y su `order` (la
+      posición en la lista de reproducción; el 1 es el que se abre primero).
+   3. Los campos que todavía no tengas van en null y la página los muestra
+      como pendientes: sin portada se usa un fotograma del propio video, sin
+      descripción se toma la narración de los subtítulos o se marca pendiente.
+   4. `capitulos` es opcional: si el video tiene varios, la barra de progreso
+      se divide por capítulos y aparece la lista de capítulos bajo el video.
+   Las categorías sin videos se muestran vacías hasta que se agreguen. */
 
 export const CATEGORIAS = [
   'Todos',
@@ -29,116 +28,45 @@ export const CATEGORIAS = [
 export type Categoria = Exclude<(typeof CATEGORIAS)[number], 'Todos'>
 export type Filtro = (typeof CATEGORIAS)[number]
 
-export type FuenteVideo = {
-  id: 'tutorial' | 'promo'
-  videoUrl: string
-  /** Subtítulos WebVTT, o null si el video no los tiene. */
-  subtitulos: string | null
-  /** Portada en JPG, o null si no existe (pendiente). */
-  portada: string | null
-  duracion_s: number
-  /** Resolución del archivo (medida en su cabecera MP4). */
-  alto_px: number
-  /** Fecha en que el video se añadió a la plataforma (historial de git). */
-  publicado: string
-  codigo: string
-}
+export type Capitulo = { numero: number; titulo: string; inicio: number; fin: number }
 
-export const FUENTES: Record<FuenteVideo['id'], FuenteVideo> = {
-  tutorial: {
-    id: 'tutorial',
-    videoUrl: '/tutorial/tutorial-strand1.mp4',
-    subtitulos: '/tutorial/tutorial-strand1.vtt',
-    portada: '/tutorial/tutorial-strand1.jpg',
-    duracion_s: datosTutorial.duracion_s,
-    alto_px: 720,
-    publicado: '2026-12-10',
-    codigo: 'TUT',
-  },
-  promo: {
-    id: 'promo',
-    videoUrl: '/tutorial/strand1-promo-1080p.mp4',
-    subtitulos: null,
-    portada: null,
-    duracion_s: 64.2,
-    alto_px: 1080,
-    publicado: '2026-12-14',
-    codigo: 'PRM',
-  },
-}
-
-export type Tutorial = {
+export type Video = {
   id: string
   title: string
-  /** null → se completa desde los subtítulos o queda como pendiente. */
+  /** null → se toma de los subtítulos, o queda pendiente si no hay. */
   description: string | null
   category: Categoria
   /** Categorías adicionales por las que también aparece al filtrar. */
   tags: Categoria[]
-  /** null → miniatura pendiente (se usa un fotograma del video). */
+  /** Portada; null → pendiente (se usa un fotograma del video). */
   thumbnail: string | null
   videoUrl: string
-  fuente: FuenteVideo['id']
-  /** Inicio y duración del tramo dentro del archivo, en segundos. */
-  start: number
+  /** Subtítulos WebVTT en español, o null. */
+  subtitulos: string | null
+  /** Duración nominal en segundos (la real se lee del archivo al cargar). */
   duration: number
-  /** Número de capítulo dentro de su video. */
-  chapter: number
+  /** Altura del video en píxeles (calidad), medida en el archivo. */
+  alto_px: number
+  /** Fecha en que se publicó en la plataforma (AAAA-MM-DD), o null. */
+  publicado: string | null
   /** Posición en la lista de reproducción. */
   order: number
-  /** Sección de la plataforma que explica, si corresponde a una. */
-  modulo: { nombre: string; ruta: string | null }
+  capitulos: Capitulo[]
+  /** Sección de la plataforma de la que trata, si es una sola. */
+  modulo: { nombre: string; ruta: string | null } | null
 }
 
-type Clasificacion = { category: Categoria; tags?: Categoria[]; modulo: Tutorial['modulo'] }
-
-/* Clasificación de cada capítulo según lo que narra (ver los subtítulos), por
-   título. Un capítulo nuevo sin clasificar cae en Introducción. */
-const CLASIFICACION: Record<string, Clasificacion> = {
-  'Bienvenida': { category: 'Introducción', modulo: { nombre: 'Plataforma', ruta: null } },
-  'El menú principal': { category: 'Introducción', modulo: { nombre: 'Navegación', ruta: null } },
-  'La portada': { category: 'Introducción', modulo: { nombre: 'Inicio', ruta: '/' } },
-  'El gemelo digital': { category: 'Arquitectura del sistema', modulo: { nombre: 'Gemelo digital', ruta: '/panel#gemelo' } },
-  'Mover el modelo 3D': { category: 'Arquitectura del sistema', modulo: { nombre: 'Gemelo digital', ruta: '/panel#gemelo' } },
-  'Opciones de representación': { category: 'Arquitectura del sistema', modulo: { nombre: 'Gemelo digital', ruta: '/panel#gemelo' } },
-  'Componentes y ficha técnica': { category: 'Arquitectura del sistema', modulo: { nombre: 'Gemelo digital', ruta: '/panel#gemelo' } },
-  'Pantalla completa': { category: 'Arquitectura del sistema', modulo: { nombre: 'Gemelo digital', ruta: '/panel#gemelo' } },
-  'Reproducir la telemetría': { category: 'Telemetría', tags: ['Arquitectura del sistema'], modulo: { nombre: 'Gemelo digital', ruta: '/panel#gemelo' } },
-  'Pestañas del gemelo': { category: 'Arquitectura del sistema', modulo: { nombre: 'Gemelo digital', ruta: '/panel#gemelo' } },
-  'Salud del satélite': { category: 'Telemetría', modulo: { nombre: 'Salud y supervisión', ruta: '/panel#salud' } },
-  'Observaciones': { category: 'Comunicaciones RF', tags: ['Telemetría'], modulo: { nombre: 'Observaciones', ruta: '/observations' } },
-  'El menú Módulos': { category: 'Introducción', modulo: { nombre: 'Módulos', ruta: null } },
-  'Telemetría': { category: 'Telemetría', modulo: { nombre: 'Telemetría', ruta: '/telemetry' } },
-  'Enlace RF y Simulación': { category: 'Comunicaciones RF', tags: ['GNU Radio', 'Simulación BPSK'], modulo: { nombre: 'Enlace RF', ruta: '/enlace' } },
-  'Análisis': { category: 'Análisis y validación', modulo: { nombre: 'Análisis', ruta: '/analytics' } },
-  'Avanzado y Validación': { category: 'Análisis y validación', modulo: { nombre: 'Avanzado', ruta: '/advanced' } },
-  'Ayuda y cierre': { category: 'Introducción', modulo: { nombre: 'Plataforma', ruta: null } },
+/** Convierte la lista {titulo, inicio_s} de un JSON de capítulos. */
+function capitulosDe(lista: { titulo: string; inicio_s: number }[], duracion: number): Capitulo[] {
+  return lista.map((c, i) => ({
+    numero: i + 1,
+    titulo: c.titulo,
+    inicio: c.inicio_s,
+    fin: i + 1 < lista.length ? lista[i + 1].inicio_s : duracion,
+  }))
 }
 
-const SIN_CLASIFICAR: Clasificacion = { category: 'Introducción', modulo: { nombre: 'Plataforma', ruta: null } }
-
-const capitulos = datosTutorial.capitulos
-
-export const TUTORIALES: Tutorial[] = [
-  ...capitulos.map((c, i): Tutorial => {
-    const fin = i + 1 < capitulos.length ? capitulos[i + 1].inicio_s : datosTutorial.duracion_s
-    const cl = CLASIFICACION[c.titulo] ?? SIN_CLASIFICAR
-    return {
-      id: `tut-${String(i + 1).padStart(2, '0')}`,
-      title: c.titulo,
-      description: null,
-      category: cl.category,
-      tags: cl.tags ?? [],
-      thumbnail: FUENTES.tutorial.portada,
-      videoUrl: FUENTES.tutorial.videoUrl,
-      fuente: 'tutorial',
-      start: c.inicio_s,
-      duration: fin - c.inicio_s,
-      chapter: i + 1,
-      order: i + 1,
-      modulo: cl.modulo,
-    }
-  }),
+const VIDEOS_SIN_ORDEN: Video[] = [
   {
     id: 'promo',
     title: 'STRaND-1 · Video promocional',
@@ -146,30 +74,43 @@ export const TUTORIALES: Tutorial[] = [
     category: 'Introducción',
     tags: [],
     thumbnail: null,
-    videoUrl: FUENTES.promo.videoUrl,
-    fuente: 'promo',
-    start: 0,
-    duration: FUENTES.promo.duracion_s,
-    chapter: 1,
-    order: capitulos.length + 1,
-    modulo: { nombre: 'Proyecto STRaND-1', ruta: null },
+    videoUrl: '/tutorial/strand1-promo-1080p.mp4',
+    subtitulos: null,
+    duration: 64.2,
+    alto_px: 1080,
+    publicado: '2026-12-14',
+    order: 1,
+    capitulos: [],
+    modulo: null,
+  },
+  {
+    id: 'tutorial',
+    title: 'Cómo usar la plataforma STRaND-1',
+    description: null,
+    category: 'Introducción',
+    tags: [],
+    thumbnail: '/tutorial/tutorial-strand1.jpg',
+    videoUrl: '/tutorial/tutorial-strand1.mp4',
+    subtitulos: '/tutorial/tutorial-strand1.vtt',
+    duration: 287.95, // medida en el MP4 (tutorial.json redondea a 288)
+    alto_px: 720,
+    publicado: '2026-12-10',
+    order: 2,
+    capitulos: capitulosDe(datosTutorial.capitulos, datosTutorial.duracion_s),
+    modulo: null,
   },
 ]
 
-export const fin = (t: Tutorial) => t.start + t.duration
+export const VIDEOS = [...VIDEOS_SIN_ORDEN].sort((a, b) => a.order - b.order)
 
-export const coincide = (t: Tutorial, filtro: Filtro) =>
-  filtro === 'Todos' || t.category === filtro || t.tags.includes(filtro)
+export const coincide = (v: Video, filtro: Filtro) =>
+  filtro === 'Todos' || v.category === filtro || v.tags.includes(filtro)
 
-/** Entrada que contiene el instante `s` del archivo `videoUrl`. */
-export function entradaEn(videoUrl: string, s: number): Tutorial | undefined {
-  const delVideo = TUTORIALES.filter((t) => t.videoUrl === videoUrl)
-  return delVideo.find((t) => s >= t.start && s < fin(t)) ?? (s >= 0 ? delVideo.at(-1) : undefined)
-}
+export const capituloEn = (v: Video, s: number) =>
+  v.capitulos.find((c) => s >= c.inicio && s < c.fin) ?? v.capitulos.at(-1)
 
-/** Identificador técnico: TUT-09, PRM-01. */
-export const codigo = (t: Tutorial) =>
-  `${FUENTES[t.fuente].codigo}-${String(t.chapter).padStart(2, '0')}`
+/** Identificador técnico de transmisión: VT-01, VT-02… */
+export const codigo = (v: Video) => `VT-${String(v.order).padStart(2, '0')}`
 
 export function mmss(s: number) {
   const m = Math.floor(s / 60)
