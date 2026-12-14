@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { FUENTES, TUTORIALES, fin } from './datos'
+import { VIDEOS, type Video } from './datos'
 
-/* Las descripciones de los capítulos son la propia narración: el texto de los
-   subtítulos que cae dentro de cada tramo. Así no hay un segundo texto que
-   mantener ni nada escrito a mano que pueda contradecir al video. */
+/* Descripción de los videos que no la tienen escrita: la narración de su
+   arranque, tomada de los subtítulos (el primer capítulo, o los primeros
+   15 s si no hay capítulos). Así no se inventa texto. */
 
 type Cue = { inicio: number; texto: string }
 
@@ -24,41 +24,35 @@ export function parsearVtt(vtt: string): Cue[] {
   return cues
 }
 
-let cache: Promise<Record<string, string>> | null = null
+const cache = new Map<string, Promise<string | null>>()
 
-function cargar() {
-  const url = FUENTES.tutorial.subtitulos
-  if (!url) return Promise.resolve({})
-  cache ??= fetch(url)
-    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-    .then((vtt) => {
-      const cues = parsearVtt(vtt)
-      const out: Record<string, string> = {}
-      for (const t of TUTORIALES) {
-        if (t.fuente !== 'tutorial') continue
-        // Un cue pertenece al capítulo en que empieza (con 0,5 s de margen,
-        // porque la narración arranca un instante después del corte).
-        const texto = cues
-          .filter((c) => c.inicio >= t.start - 0.5 && c.inicio < fin(t) - 0.5)
-          .map((c) => c.texto)
-          .join(' ')
-        if (texto) out[t.id] = texto
-      }
-      return out
-    })
-    .catch(() => {
-      cache = null
-      return {}
-    })
-  return cache
+function descripcionDe(v: Video) {
+  if (!v.subtitulos) return Promise.resolve(null)
+  let p = cache.get(v.id)
+  if (!p) {
+    // El 0,5 s de margen: la narración arranca un instante después del corte.
+    const hasta = (v.capitulos[0]?.fin ?? 15) - 0.5
+    p = fetch(v.subtitulos)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then((t) => parsearVtt(t).filter((c) => c.inicio < hasta).map((c) => c.texto).join(' ') || null)
+      .catch(() => {
+        cache.delete(v.id)
+        return null
+      })
+    cache.set(v.id, p)
+  }
+  return p
 }
 
-/** id del tutorial → descripción tomada de los subtítulos. */
+/** id del video → descripción tomada de los subtítulos (si no tiene una escrita). */
 export function useDescripciones() {
   const [desc, setDesc] = useState<Record<string, string>>({})
   useEffect(() => {
     let vivo = true
-    void cargar().then((d) => vivo && setDesc(d))
+    for (const v of VIDEOS) {
+      if (v.description) continue
+      void descripcionDe(v).then((d) => vivo && d && setDesc((prev) => ({ ...prev, [v.id]: d })))
+    }
     return () => {
       vivo = false
     }
