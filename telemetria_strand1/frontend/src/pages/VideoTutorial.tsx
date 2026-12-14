@@ -76,6 +76,17 @@ export function VideoTutorial() {
           </ol>
         </Card>
       </div>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,2.4fr)_minmax(16rem,1fr)]">
+        <video
+          className="aspect-video w-full border border-line bg-black"
+          controls
+          preload="metadata"
+          playsInline
+        >
+          <source src="/tutorial/strand1-promo-1080p.mp4" type="video/mp4" />
+        </video>
+      </div>
     </Section>
   )
 }
