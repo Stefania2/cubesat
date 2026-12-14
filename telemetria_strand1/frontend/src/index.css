@@ -662,3 +662,48 @@
 @media (prefers-reduced-motion: reduce) {
   .portada-ondas span, .portada-entrada { animation: none; }
 }
+
+/* ── Video tutorial: centro audiovisual ─────────────────────────────────── */
+.ecualizador {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+.ecualizador span {
+  width: 2px;
+  height: 100%;
+  background: var(--color-rojo);
+  transform-origin: bottom;
+  animation: ecualizador 900ms ease-in-out infinite alternate;
+}
+.ecualizador span:nth-child(2) { animation-delay: -300ms; }
+.ecualizador span:nth-child(3) { animation-delay: -600ms; }
+.ecualizador-pausa span { animation: none; transform: scaleY(0.35); }
+@keyframes ecualizador {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+/* Miniatura sin imagen: rejilla de «sin señal», no un hueco negro. */
+.miniatura-pendiente {
+  background:
+    linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px) 0 0 / 100% 12px,
+    linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px) 0 0 / 12px 100%,
+    radial-gradient(circle at 50% 50%, #16233d, #0b0d17 75%);
+}
+.miniatura-img { transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.tarjeta-video:hover .miniatura-img { transform: scale(1.04); }
+
+.desliza-sin-barra { scrollbar-width: none; }
+.desliza-sin-barra::-webkit-scrollbar { display: none; }
+.desliza-fina {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecualizador span { animation: none; transform: scaleY(0.6); }
+  .tarjeta-video:hover .miniatura-img { transform: none; }
+}
