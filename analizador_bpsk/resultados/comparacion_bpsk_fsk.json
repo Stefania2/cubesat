@@ -1,0 +1,314 @@
+{
+  "descripcion": "BER medida en GNU Radio (comparacion_bpsk_fsk.grc): BPSK coherente con RRC alfa 0.35 frente a FSK binaria de fase continua h = 1 con detector de energía no coherente; mismos bits, misma Eb/N0, reloj de símbolo ideal. Modelo en banda base, no una medición de STRaND-1.",
+  "tasa_bit": 9600.0,
+  "sps": 8,
+  "alfa_rrc": 0.35,
+  "indice_fsk": 1.0,
+  "desviacion_fsk_hz": 4800.0,
+  "semilla": 2026,
+  "criterio_punto": {
+    "errores": 200,
+    "bits_min": 200000,
+    "bits_max": 4000000
+  },
+  "ebn0_requerida_ber_1e-4_db": {
+    "BPSK": 8.3982621129681,
+    "FSK": 12.313264939150745
+  },
+  "bw99_hz": {
+    "bw99_bpsk_hz": 11100.0,
+    "bw99_fsk_hz": 21300.0
+  },
+  "perdidas_sincronismo": {
+    "BPSK": 0,
+    "FSK": 0
+  },
+  "puntos": [
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 0.0,
+      "errores": 211102,
+      "bits": 2682880,
+      "ber": 0.07868484613549619,
+      "ic95_inf": 0.07836326423678595,
+      "ic95_sup": 0.07900763458983136,
+      "cota_3_n": null,
+      "ber_teorica": 0.07864960352514258
+    },
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 1.0,
+      "errores": 86362,
+      "bits": 1536000,
+      "ber": 0.056225260416666666,
+      "ic95_inf": 0.055862068067344346,
+      "ic95_sup": 0.056590672558665824,
+      "cota_3_n": null,
+      "ber_teorica": 0.05628195197654147
+    },
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 2.0,
+      "errores": 61544,
+      "bits": 1644544,
+      "ber": 0.0374231397882939,
+      "ic95_inf": 0.037134136434986136,
+      "ic95_sup": 0.03771430426482499,
+      "cota_3_n": null,
+      "ber_teorica": 0.03750612835892598
+    },
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 3.0,
+      "errores": 22327,
+      "bits": 966656,
+      "ber": 0.02309715141684322,
+      "ic95_inf": 0.02279959080552692,
+      "ic95_sup": 0.023398502544542375,
+      "cota_3_n": null,
+      "ber_teorica": 0.02287840756108532
+    },
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 4.0,
+      "errores": 17348,
+      "bits": 1386496,
+      "ber": 0.01251211687592319,
+      "ic95_inf": 0.012328438902542564,
+      "ic95_sup": 0.012698496232161021,
+      "cota_3_n": null,
+      "ber_teorica": 0.01250081804073755
+    },
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 5.0,
+      "errores": 8715,
+      "bits": 1476608,
+      "ber": 0.005902040351941747,
+      "ic95_inf": 0.005779770312967953,
+      "ic95_sup": 0.0060268813126274105,
+      "cota_3_n": null,
+      "ber_teorica": 0.005953867147778662
+    },
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 6.0,
+      "errores": 3903,
+      "bits": 1628160,
+      "ber": 0.0023971845518867925,
+      "ic95_inf": 0.0023232327398388162,
+      "ic95_sup": 0.0024734845194790494,
+      "cota_3_n": null,
+      "ber_teorica": 0.002388290780932807
+    },
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 7.0,
+      "errores": 1384,
+      "bits": 1804288,
+      "ber": 0.0007670615777525539,
+      "ic95_inf": 0.0007277133449587686,
+      "ic95_sup": 0.0008085356897550397,
+      "cota_3_n": null,
+      "ber_teorica": 0.0007726748153784446
+    },
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 8.0,
+      "errores": 2044,
+      "bits": 10481664,
+      "ber": 0.00019500720496287612,
+      "ic95_inf": 0.00018673514948457852,
+      "ic95_sup": 0.000203645624056075,
+      "cota_3_n": null,
+      "ber_teorica": 0.00019090777407599314
+    },
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 9.0,
+      "errores": 157,
+      "bits": 4855808,
+      "ber": 3.233241512020245e-05,
+      "ic95_inf": 2.76549977248491e-05,
+      "ic95_sup": 3.780091580067798e-05,
+      "cota_3_n": null,
+      "ber_teorica": 3.3627228419617505e-05
+    },
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 10.0,
+      "errores": 24,
+      "bits": 5408768,
+      "ber": 4.43723968193866e-06,
+      "ic95_inf": 2.981931210581044e-06,
+      "ic95_sup": 6.6027955107931825e-06,
+      "cota_3_n": null,
+      "ber_teorica": 3.872108215522035e-06
+    },
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 11.0,
+      "errores": 2,
+      "bits": 5136384,
+      "ber": 3.8937898724082935e-07,
+      "ic95_inf": 1.0677953420170942e-07,
+      "ic95_sup": 1.4198964571419114e-06,
+      "cota_3_n": null,
+      "ber_teorica": 2.613067953575199e-07
+    },
+    {
+      "modulacion": "BPSK",
+      "ebn0_db": 12.0,
+      "errores": 0,
+      "bits": 5402624,
+      "ber": 0.0,
+      "ic95_inf": 0.0,
+      "ic95_sup": 7.110613783943892e-07,
+      "cota_3_n": 5.552857278241092e-07,
+      "ber_teorica": 9.006010350628754e-09
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 0.0,
+      "errores": 813583,
+      "bits": 2680832,
+      "ber": 0.3034815311067609,
+      "ic95_inf": 0.3029314443419135,
+      "ic95_sup": 0.30403218108800406,
+      "cota_3_n": null,
+      "ber_teorica": 0.3032653298563167
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 1.0,
+      "errores": 411739,
+      "bits": 1540096,
+      "ber": 0.26734632126828456,
+      "ic95_inf": 0.2666479159512953,
+      "ic95_sup": 0.26804588724037953,
+      "cota_3_n": null,
+      "ber_teorica": 0.2664390181651147
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 2.0,
+      "errores": 372689,
+      "bits": 1648640,
+      "ber": 0.22605844817546583,
+      "ic95_inf": 0.22542059176954407,
+      "ic95_sup": 0.22669758123537306,
+      "cota_3_n": null,
+      "ber_teorica": 0.2263678887647433
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 3.0,
+      "errores": 179500,
+      "bits": 970752,
+      "ber": 0.18490819488396623,
+      "ic95_inf": 0.18413714724890326,
+      "ic95_sup": 0.18568173636274696,
+      "cota_3_n": null,
+      "ber_teorica": 0.18437596130493228
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 4.0,
+      "errores": 196594,
+      "bits": 1382400,
+      "ber": 0.1422120949074074,
+      "ic95_inf": 0.14163085530547898,
+      "ic95_sup": 0.14279532304260645,
+      "cota_3_n": null,
+      "ber_teorica": 0.1424035434814758
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 5.0,
+      "errores": 152687,
+      "bits": 1484800,
+      "ber": 0.10283337823275862,
+      "ic95_inf": 0.10234583660062707,
+      "ic95_sup": 0.10332297502564805,
+      "cota_3_n": null,
+      "ber_teorica": 0.10287033054190721
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 6.0,
+      "errores": 110748,
+      "bits": 1619968,
+      "ber": 0.06836431336915297,
+      "ic95_inf": 0.06797670219947269,
+      "ic95_sup": 0.0687539716999149,
+      "cota_3_n": null,
+      "ber_teorica": 0.06831109822261483
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 7.0,
+      "errores": 73550,
+      "bits": 1798144,
+      "ber": 0.04090328694476082,
+      "ic95_inf": 0.04061476269991969,
+      "ic95_sup": 0.04119377283690599,
+      "cota_3_n": null,
+      "ber_teorica": 0.04079958583623128
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 8.0,
+      "errores": 223026,
+      "bits": 10469376,
+      "ber": 0.021302702281396715,
+      "ic95_inf": 0.0212154121854819,
+      "ic95_sup": 0.021390343680553318,
+      "cota_3_n": null,
+      "ber_teorica": 0.021323747889132938
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 9.0,
+      "errores": 45891,
+      "bits": 4884480,
+      "ber": 0.009395268278301887,
+      "ic95_inf": 0.009310097056743193,
+      "ic95_sup": 0.0094812112117542,
+      "cota_3_n": null,
+      "ber_teorica": 0.009421241978988968
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 10.0,
+      "errores": 18146,
+      "bits": 5402624,
+      "ber": 0.0033587382723654284,
+      "ic95_inf": 0.003310302356540215,
+      "ic95_sup": 0.0034078804730309047,
+      "cota_3_n": null,
+      "ber_teorica": 0.0033689734995427335
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 11.0,
+      "errores": 4700,
+      "bits": 5126144,
+      "ber": 0.0009168685077906513,
+      "ic95_inf": 0.0008910390396450073,
+      "ic95_sup": 0.000943446014353128,
+      "cota_3_n": null,
+      "ber_teorica": 0.0009230988437601748
+    },
+    {
+      "modulacion": "FSK",
+      "ebn0_db": 12.0,
+      "errores": 974,
+      "bits": 5412864,
+      "ber": 0.0001799417092319334,
+      "ic95_inf": 0.00016899111344727882,
+      "ic95_sup": 0.0001916017658023005,
+      "cota_3_n": null,
+      "ber_teorica": 0.00018089150200558809
+    }
+  ]
+}

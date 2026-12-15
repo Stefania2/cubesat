@@ -1,0 +1,239 @@
+{
+  "generado_utc": "2026-12-13T23:04:51+00:00",
+  "flujograma": "analizador_bpsk.grc (analizador_bpsk.py generado por grcc)",
+  "fuente_bits": "telemetria",
+  "advertencia": "Modelo BPSK comparativo en banda base. STRaND-1 transmite FSK 9600 AX.25; esto no es una captura de una transmision real.",
+  "criterio_parada": {
+    "errores": 200,
+    "bits_min": 200000,
+    "bits_max": 10000000
+  },
+  "semilla": 2026,
+  "parametros": {
+    "tasa_bit": {
+      "valor": 9600.0,
+      "unidad": "bit/s",
+      "procedencia": "documentado",
+      "fuente": "AMSAT-UK y SatNOGS DB (transmisor «UHF 9k6 FSK TLM» de NORAD 39090)"
+    },
+    "sps": {
+      "valor": 8,
+      "unidad": "muestras/símbolo",
+      "procedencia": "supuesto del modelo",
+      "fuente": "sobremuestreo del modelo; el mismo de cadena_strand1_awgn.grc (76.8 kmuestras/s)"
+    },
+    "alfa_rrc": {
+      "valor": 0.35,
+      "unidad": "—",
+      "procedencia": "supuesto del modelo",
+      "fuente": "roll-off del modelo avanzado del proyecto"
+    },
+    "span_rrc": {
+      "valor": 11,
+      "unidad": "símbolos",
+      "procedencia": "supuesto del modelo",
+      "fuente": "longitud del RRC: 11·sps+1 = 89 coeficientes, como en cadena_strand1_awgn.grc"
+    },
+    "ebn0_db": {
+      "valor": 10.0,
+      "unidad": "dB",
+      "procedencia": "supuesto del modelo",
+      "fuente": "valor inicial del deslizador (rango 0–12 dB)"
+    },
+    "semilla": {
+      "valor": 2026,
+      "unidad": "—",
+      "procedencia": "supuesto del modelo",
+      "fuente": "semilla del ruido y de la secuencia de prueba"
+    },
+    "retardo_entero": {
+      "valor": 3,
+      "unidad": "muestras",
+      "procedencia": "supuesto del modelo",
+      "fuente": "retardo de propagación simulado (parte entera); obliga al sincronizador a buscar el instante"
+    },
+    "retardo_fraccional": {
+      "valor": 0.35,
+      "unidad": "muestras",
+      "procedencia": "supuesto del modelo",
+      "fuente": "parte fraccional del retardo; la misma TIMING_OFFSET_SAMPLES del modelo avanzado"
+    },
+    "epsilon_reloj": {
+      "valor": 1.0,
+      "unidad": "—",
+      "procedencia": "supuesto del modelo",
+      "fuente": "razón de reloj TX/RX del Channel Model (1.0 = sin deriva)"
+    },
+    "bw_lazo_ted": {
+      "valor": 0.005,
+      "unidad": "—",
+      "procedencia": "supuesto del modelo",
+      "fuente": "ancho de banda normalizado del lazo de temporización (Gardner). Con 0.005 y 0.001 la BER medida a 8 dB coincide con la teoría (cociente 0.99); con 0.045 (valor por defecto de GRC) el jitter de temporización la eleva ~20 %"
+    },
+    "ganancia_ted": {
+      "valor": 1.0,
+      "unidad": "—",
+      "procedencia": "supuesto del modelo",
+      "fuente": "ganancia esperada del detector de Gardner (valor por defecto de GNU Radio)"
+    }
+  },
+  "duracion_s": 98.3,
+  "puntos": [
+    {
+      "ebn0_db": 0.0,
+      "errores": 79478,
+      "bits": 999424,
+      "ber": 0.07952380571209017,
+      "ic95_inf": 0.07899498076873558,
+      "ic95_sup": 0.08005586310761538,
+      "ber_teorica": 0.07864960352514258,
+      "cociente_medida_teoria": 1.0111151505890061,
+      "teoria_dentro_ic95": false,
+      "perdidas_sincronismo_acumuladas": 0
+    },
+    {
+      "ebn0_db": 1.0,
+      "errores": 99770,
+      "bits": 1757184,
+      "ber": 0.056778345352564104,
+      "ic95_inf": 0.05643714036538917,
+      "ic95_sup": 0.05712148830023272,
+      "ber_teorica": 0.05628195197654147,
+      "cociente_medida_teoria": 1.0088197611950191,
+      "teoria_dentro_ic95": false,
+      "perdidas_sincronismo_acumuladas": 0
+    },
+    {
+      "ebn0_db": 2.0,
+      "errores": 75739,
+      "bits": 2007040,
+      "ber": 0.03773666693239796,
+      "ic95_inf": 0.037473913235494455,
+      "ic95_sup": 0.03800119022773624,
+      "ber_teorica": 0.03750612835892598,
+      "cociente_medida_teoria": 1.0061466907825243,
+      "teoria_dentro_ic95": true,
+      "perdidas_sincronismo_acumuladas": 0
+    },
+    {
+      "ebn0_db": 3.0,
+      "errores": 39165,
+      "bits": 1687552,
+      "ber": 0.023208173733313107,
+      "ic95_inf": 0.022982087825926874,
+      "ic95_sup": 0.023436430405582652,
+      "ber_teorica": 0.02287840756108532,
+      "cociente_medida_teoria": 1.0144138603767465,
+      "teoria_dentro_ic95": false,
+      "perdidas_sincronismo_acumuladas": 0
+    },
+    {
+      "ebn0_db": 4.0,
+      "errores": 23113,
+      "bits": 1812480,
+      "ber": 0.012752140713276836,
+      "ic95_inf": 0.012589818485415686,
+      "ic95_sup": 0.012916528406587413,
+      "ber_teorica": 0.01250081804073755,
+      "cociente_medida_teoria": 1.0201044980992666,
+      "teoria_dentro_ic95": false,
+      "perdidas_sincronismo_acumuladas": 0
+    },
+    {
+      "ebn0_db": 5.0,
+      "errores": 11487,
+      "bits": 1902592,
+      "ber": 0.0060375529803552205,
+      "ic95_inf": 0.005928468413464882,
+      "ic95_sup": 0.006148632302090469,
+      "ber_teorica": 0.005953867147778662,
+      "cociente_medida_teoria": 1.0140557104314598,
+      "teoria_dentro_ic95": true,
+      "perdidas_sincronismo_acumuladas": 0
+    },
+    {
+      "ebn0_db": 6.0,
+      "errores": 4538,
+      "bits": 1890304,
+      "ber": 0.0024006720612134345,
+      "ic95_inf": 0.002331911514879489,
+      "ic95_sup": 0.0024714551115397362,
+      "ber_teorica": 0.002388290780932807,
+      "cociente_medida_teoria": 1.0051841594748323,
+      "teoria_dentro_ic95": true,
+      "perdidas_sincronismo_acumuladas": 0
+    },
+    {
+      "ebn0_db": 7.0,
+      "errores": 1403,
+      "bits": 1753088,
+      "ber": 0.0008003020955023364,
+      "ic95_inf": 0.0007595209792091152,
+      "ic95_sup": 0.0008432710327801327,
+      "ber_teorica": 0.0007726748153784446,
+      "cociente_medida_teoria": 1.0357553780374742,
+      "teoria_dentro_ic95": true,
+      "perdidas_sincronismo_acumuladas": 0
+    },
+    {
+      "ebn0_db": 8.0,
+      "errores": 365,
+      "bits": 1734656,
+      "ber": 0.00021041635920897284,
+      "ic95_inf": 0.00018991029101683308,
+      "ic95_sup": 0.00023313610828363482,
+      "ber_teorica": 0.00019090777407599314,
+      "cociente_medida_teoria": 1.1021885317525837,
+      "teoria_dentro_ic95": true,
+      "perdidas_sincronismo_acumuladas": 0
+    },
+    {
+      "ebn0_db": 9.0,
+      "errores": 272,
+      "bits": 7374848,
+      "ber": 3.688211607886698e-05,
+      "ic95_inf": 3.275173987054994e-05,
+      "ic95_sup": 4.153335924286409e-05,
+      "ber_teorica": 3.3627228419617505e-05,
+      "cociente_medida_teoria": 1.0967932182406872,
+      "teoria_dentro_ic95": true,
+      "perdidas_sincronismo_acumuladas": 0
+    },
+    {
+      "ebn0_db": 10.0,
+      "errores": 41,
+      "bits": 11589632,
+      "ber": 3.537644681039053e-06,
+      "ic95_inf": 2.60789555463412e-06,
+      "ic95_sup": 4.7988600305482e-06,
+      "ber_teorica": 3.872108215522035e-06,
+      "cociente_medida_teoria": 0.9136223690385962,
+      "teoria_dentro_ic95": true,
+      "perdidas_sincronismo_acumuladas": 0
+    },
+    {
+      "ebn0_db": 11.0,
+      "errores": 3,
+      "bits": 10172416,
+      "ber": 2.9491519025568755e-07,
+      "ic95_inf": 1.0029596847934797e-07,
+      "ic95_sup": 8.671827782936552e-07,
+      "ber_teorica": 2.613067953575199e-07,
+      "cociente_medida_teoria": 1.1286166127145092,
+      "teoria_dentro_ic95": true,
+      "perdidas_sincronismo_acumuladas": 0
+    },
+    {
+      "ebn0_db": 12.0,
+      "errores": 0,
+      "bits": 10717184,
+      "ber": 0.0,
+      "ic95_inf": 0.0,
+      "ic95_sup": 2.7992427861647237e-07,
+      "ber_teorica": 9.006010350628754e-09,
+      "cociente_medida_teoria": 0.0,
+      "teoria_dentro_ic95": true,
+      "perdidas_sincronismo_acumuladas": 0
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "10dB": {
+    "ebn0_db": 10.0,
+    "espectro": {
+      "piso_db": -58.86866663407281,
+      "en_banda_db": -48.41682222177292,
+      "bw99_hz": 10950.0,
+      "segmentos": 63,
+      "muestras_totales": 52034928
+    },
+    "constelacion": {
+      "n": 4096,
+      "media_neg": -0.997388681036622,
+      "media_pos": 1.0103078036111166,
+      "sigma_i_neg": 0.2268241183045463,
+      "sigma_i_pos": 0.22126119687530402,
+      "sigma_q": 0.2159106820559255,
+      "amplitud": 1.0038167014972714,
+      "ebn0_estimada_db": 10.33730580059796,
+      "simbolos_totales": 6521315
+    },
+    "ber": {
+      "ebn0_db": 10.0,
+      "errores": 24,
+      "bits": 6385664,
+      "ber": 3.758418858242463e-06,
+      "estado": "midiendo",
+      "retardo": 10,
+      "perdidas_sincronismo": 0,
+      "descartando": 0
+    }
+  },
+  "2dB": {
+    "ebn0_db": 2.0,
+    "espectro": {
+      "piso_db": -50.82536382705078,
+      "en_banda_db": -46.859579273859815,
+      "bw99_hz": null,
+      "segmentos": 63,
+      "muestras_totales": 76762336
+    },
+    "constelacion": {
+      "n": 4096,
+      "media_neg": -0.9964331973812469,
+      "media_pos": 0.9929305323010564,
+      "sigma_i_neg": 0.516519790792414,
+      "sigma_i_pos": 0.5279387175009376,
+      "sigma_q": 0.549141914845713,
+      "amplitud": 0.9946869956982027,
+      "ebn0_estimada_db": 2.1497369705248386,
+      "simbolos_totales": 9607566
+    },
+    "ber": {
+      "ebn0_db": 2.0,
+      "errores": 63621,
+      "bits": 1683456,
+      "ber": 0.037791899520985404,
+      "estado": "midiendo",
+      "retardo": 10,
+      "perdidas_sincronismo": 0,
+      "descartando": 0
+    }
+  },
+  "8dB_final": {
+    "ebn0_db": 8.0,
+    "espectro": {
+      "piso_db": -56.93293685008891,
+      "en_banda_db": -48.19572528986592,
+      "bw99_hz": null,
+      "segmentos": 63,
+      "muestras_totales": 412184062
+    },
+    "constelacion": {
+      "n": 4096,
+      "media_neg": -0.9853687433581926,
+      "media_pos": 1.0009006859044176,
+      "sigma_i_neg": 0.2844923198763327,
+      "sigma_i_pos": 0.27841937964021063,
+      "sigma_q": 0.28430751402907556,
+      "amplitud": 0.9930816269370553,
+      "ebn0_estimada_db": 7.853632226264331,
+      "simbolos_totales": 51531440
+    },
+    "ber": {
+      "ebn0_db": 8.0,
+      "errores": 1281,
+      "bits": 6244352,
+      "ber": 0.0002051453857822237,
+      "estado": "midiendo",
+      "retardo": 10,
+      "perdidas_sincronismo": 0,
+      "descartando": 0
+    }
+  },
+  "barrido": {
+    "0": {
+      "errores": 128232,
+      "bits": 1615872
+    },
+    "1": {
+      "errores": 97662,
+      "bits": 1703936
+    },
+    "2": {
+      "errores": 65743,
+      "bits": 1726464
+    },
+    "3": {
+      "errores": 34086,
+      "bits": 1472512
+    },
+    "4": {
+      "errores": 19720,
+      "bits": 1560576
+    },
+    "5": {
+      "errores": 8060,
+      "bits": 1333248
+    },
+    "6": {
+      "errores": 3255,
+      "bits": 1376256
+    },
+    "7": {
+      "errores": 1308,
+      "bits": 1615872
+    },
+    "8": {
+      "errores": 1616,
+      "bits": 8007680
+    },
+    "9": {
+      "errores": 141,
+      "bits": 4507648
+    },
+    "10": {
+      "errores": 14,
+      "bits": 4169728
+    },
+    "11": {
+      "errores": 1,
+      "bits": 5259264
+    },
+    "12": {
+      "errores": 0,
+      "bits": 4534272
+    }
+  }
+}
